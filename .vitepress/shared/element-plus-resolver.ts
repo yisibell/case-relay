@@ -1,0 +1,33 @@
+import type { ComponentResolver } from 'unplugin-vue-components'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+
+const [resolveElementPlus] = ElementPlusResolver({
+  importStyle: 'sass',
+  directives: false,
+})
+
+const componentEntries: Record<string, string> = {
+  ElButton: 'button',
+  ElEmpty: 'empty',
+  ElOption: 'select',
+  ElPagination: 'pagination',
+  ElSelect: 'select',
+  ElTag: 'tag',
+  ElTimeline: 'timeline',
+  ElTimelineItem: 'timeline',
+}
+
+export const elementPlusResolver: ComponentResolver = {
+  type: 'component',
+  async resolve(name) {
+    const component = await (typeof resolveElementPlus === 'function'
+      ? resolveElementPlus(name)
+      : resolveElementPlus.resolve(name))
+    const entry = componentEntries[name]
+
+    // Keep the resolver's Sass imports and use the individual component entry.
+    return entry && component && typeof component !== 'string'
+      ? { ...component, from: `element-plus/es/components/${entry}/index.mjs` }
+      : component
+  },
+}

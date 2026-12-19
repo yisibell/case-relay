@@ -1,0 +1,38 @@
+# CaseRelay
+
+JJ’s House 的用例与回归测试项目。使用 Ego Lite 执行 Markdown 验收用例，用 Playwright 运行自动化回归，并通过 VitePress 发布用例、报告和测试流程。
+
+- [测试方案与环境](docs/guide/test-plan.md)
+- [用例目录](docs/cases/index.md)
+- [标签](docs/tags/index.md) · [分类](docs/categories/index.md) · [归档](docs/archive/index.md)
+- [报告目录](docs/reports/index.md)
+- [Markdown 用例格式](docs/guide/test-case-format.md)
+
+验收用例保存在 `docs/cases/<业务功能>/<子功能>/<用例编号>.md`，报告保存在 `docs/reports/<业务功能>/<子功能>/`。在 Codex 中使用 `$prd-to-test-cases` 生成用例，使用 `$run-acceptance-cases` 按用例编号执行。
+
+Playwright 回归使用 `pnpm test:e2e`，默认执行 Ft。Pre 用 `TEST_ENV=Pre pnpm test:e2e`。浏览器安装和 HTTP Basic 凭据配置见 [Playwright 每日回归](docs/guide/test-plan.md#playwright-每日回归)。
+
+## 文档站预览与部署
+
+```sh
+pnpm install --frozen-lockfile
+pnpm docs:dev
+pnpm docs:typecheck
+pnpm docs:build
+pnpm docs:preview
+```
+
+VitePress 直接使用这里的 Markdown。新增用例或报告后，下一次构建会自动更新目录、侧栏和搜索索引。静态产物位于 `.vitepress/dist/`，可部署到团队的静态站点托管。部署在域名子路径时，构建前设置 `DOCS_BASE=/子路径/`。 [VitePress 部署指南](https://vitepress.dev/guide/deploy)
+
+使用 GitHub Pages 时，把项目推到目标仓库，在仓库的 **Settings → Pages** 将发布源选为 **GitHub Actions**，然后手动运行 **Deploy test documentation**。工作流会读取 Pages 的子路径配置并发布构建产物。选择与用例和报告的团队可见范围相符的托管位置。
+
+GitHub Pages 构建会根据部署仓库和分支生成「编辑此页」链接。本地或其他部署环境可通过 `DOCS_EDIT_PATTERN` 指定编辑地址模板，例如 `https://github.com/组织/仓库/edit/main/docs/:path`。VitePress 会把 `:path` 替换成页面对应的 Markdown 路径。
+
+## 代码检查与格式化
+
+- `pnpm lint` 检查 TypeScript、Vue、SCSS 和项目配置文件的代码与格式。
+- `pnpm format` 用 `eslint-plugin-format` 修复格式。
+
+主题组件使用 `<style scoped lang="scss">` 编写局部样式。`.vitepress/theme/components/` 下的组件可直接在 Vue 模板和 Markdown 页面里使用。使用 `ElSelect` 等 Element Plus 组件时会按需导入对应的 Sass 样式。常用 Vue API（`ref`、`computed`、`onMounted`、`onUnmounted`）和 VitePress 的 `useData`、`withBase` 也支持自动导入。类型声明由插件生成在 `.vitepress/types/`。
+
+文档站发布工作流会在构建前运行 `pnpm lint` 和类型检查。
