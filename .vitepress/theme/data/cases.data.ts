@@ -8,6 +8,7 @@ interface TestCase {
   id: string
   title: string
   url: string
+  project: string
   category: string
   tags: string[]
   createdAt?: string

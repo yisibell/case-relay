@@ -12,7 +12,8 @@ export function readCaseFrontmatter(
     : []
 
   return {
-    jiraId: jiraId && /^JJSTD-\d+$/.test(jiraId) ? jiraId : undefined,
+    project: readText(frontmatter.project) ?? directory ?? 'unclassified',
+    jiraId: jiraId && /^[A-Z][A-Z0-9_]*-\d+$/.test(jiraId) ? jiraId : undefined,
     category: readText(frontmatter.category) ?? directory ?? 'unclassified',
     tags: [
       ...new Set(tags.map(readText).filter((tag): tag is string => !!tag)),

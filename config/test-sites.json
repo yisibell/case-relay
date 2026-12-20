@@ -1,0 +1,10 @@
+{
+  "todomvc": {
+    "demo": "https://demo.playwright.dev/todomvc/#/"
+  },
+  "jjshouse": {
+    "production": "https://www.jjshouse.com/",
+    "Ft": "https://ft-nuxt.jjshouse.com/",
+    "Pre": "https://p.jjshouse.com/"
+  }
+}

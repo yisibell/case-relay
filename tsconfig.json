@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -12,6 +13,7 @@
   "include": [
     "eslint.config.ts",
     "playwright.config.ts",
+    "scripts/**/*.ts",
     "tests/**/*.ts",
     ".vitepress/**/*.ts",
     ".vitepress/**/*.vue"

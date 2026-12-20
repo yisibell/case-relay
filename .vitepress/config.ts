@@ -1,20 +1,40 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createMermaid } from 'mermaid'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig, type DefaultTheme } from 'vitepress'
-import { categoryLabel, featureLabel } from './config/labels/index.ts'
 import { readCaseFrontmatter } from './shared/case-frontmatter.ts'
 import { getFileModifiedTime } from './shared/document-timestamps.ts'
 import { elementPlusResolver } from './shared/element-plus-resolver.ts'
 import { readReportExecutionTime } from './shared/report-execution-time.ts'
 
+const casesDirectory = new URL('../docs/cases/', import.meta.url)
+const sidebarLabels = new Map<string, Record<string, unknown>>()
+for (const project of readdirSync(casesDirectory, { withFileTypes: true })) {
+  if (!project.isDirectory()) continue
+  const labelsFile = new URL(`${project.name}/_sidebar.json`, casesDirectory)
+  if (!existsSync(labelsFile)) continue
+
+  try {
+    const labels: unknown = JSON.parse(readFileSync(labelsFile, 'utf8'))
+    if (!labels || typeof labels !== 'object' || Array.isArray(labels)) {
+      throw new Error('目录映射必须是 JSON 对象')
+    }
+    sidebarLabels.set(project.name, labels as Record<string, unknown>)
+  } catch (error) {
+    throw new Error(`无法读取目录映射 ${fileURLToPath(labelsFile)}`, {
+      cause: error,
+    })
+  }
+}
+
 function readPages(
   directory: URL,
   route: string,
   newestFirst = false,
-  category?: string,
+  parents: string[] = [],
 ): DefaultTheme.SidebarItem[] {
   const entries = readdirSync(directory, { withFileTypes: true })
     .filter(({ name }) => !name.startsWith('.'))
@@ -23,15 +43,20 @@ function readPages(
     )
   const groups = entries
     .filter((entry) => entry.isDirectory())
-    .map(({ name }) => ({
-      text: category ? featureLabel(category, name) : categoryLabel(name),
-      items: readPages(
-        new URL(`${name}/`, directory),
-        `${route}${name}/`,
-        newestFirst,
-        category ?? name,
-      ),
-    }))
+    .map(({ name }) => {
+      const folders = [...parents, name]
+      const [project, ...relative] = folders
+      const label = sidebarLabels.get(project)?.[relative.join('/') || '.']
+      return {
+        text: typeof label === 'string' && label.trim() ? label : name,
+        items: readPages(
+          new URL(`${name}/`, directory),
+          `${route}${name}/`,
+          newestFirst,
+          folders,
+        ),
+      }
+    })
     .filter(({ items }) => items.length)
   const pages = entries
     .filter(
@@ -64,13 +89,20 @@ function readPages(
   return [...groups, ...pages.map(({ text, link }) => ({ text, link }))]
 }
 
-const cases = readPages(new URL('../docs/cases/', import.meta.url), '/cases/')
+const cases = readPages(casesDirectory, '/cases/')
 const reports = readPages(
   new URL('../docs/reports/', import.meta.url),
   '/reports/',
   true,
 )
 const editPattern = process.env.DOCS_EDIT_PATTERN?.trim()
+const mermaid = createMermaid()
+mermaid.initialize({
+  theme: 'neutral',
+  deterministic: true,
+  output: { cssVariables: false },
+})
+await mermaid.preload({ types: ['flowchart'], themes: ['neutral'] })
 
 export default defineConfig({
   lang: 'zh-CN',
@@ -79,6 +111,23 @@ export default defineConfig({
   base: `${(process.env.DOCS_BASE || '').replace(/\/+$/, '')}/`,
   srcDir: 'docs',
   lastUpdated: true,
+  markdown: {
+    config(md) {
+      const renderFence = md.renderer.rules.fence!
+      md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+        const { info, content } = tokens[index]
+        const [language, ...caption] = info.trim().split(/\s+/)
+        if (language !== 'mermaid') {
+          return renderFence(tokens, index, options, env, renderer)
+        }
+
+        const { svg, width, height } = mermaid.renderSync(content)
+        const image = Buffer.from(svg).toString('base64')
+        const alt = md.utils.escapeHtml(caption.join(' ') || 'Mermaid 流程图')
+        return `<figure class="mermaid-diagram"><img src="data:image/svg+xml;base64,${image}" width="${width}" height="${height}" alt="${alt}"></figure>\n`
+      }
+    },
+  },
   transformPageData(page, { siteConfig }) {
     if (page.lastUpdated || page.frontmatter.lastUpdated === false) return
 
@@ -130,7 +179,16 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
-      { text: '测试方案', link: '/guide/test-plan' },
+      {
+        text: '指南',
+        activeMatch: '^/guide/',
+        items: [
+          { text: '项目介绍', link: '/guide/project-overview' },
+          { text: '技术实施方案', link: '/guide/test-plan' },
+          { text: '用例格式', link: '/guide/test-case-format' },
+          { text: 'Skill 使用说明', link: '/guide/skills' },
+        ],
+      },
       {
         text: '用例',
         items: [
@@ -140,8 +198,14 @@ export default defineConfig({
           { text: '归档', link: '/archive/' },
         ],
       },
-      { text: '报告', link: '/reports/' },
-      { text: '用例格式', link: '/guide/test-case-format' },
+      {
+        text: '报告',
+        activeMatch: '^/reports/',
+        items: [
+          { text: 'Ego Lite 验收', link: '/reports/' },
+          { text: 'Playwright 回归', link: '/reports/playwright/' },
+        ],
+      },
     ],
     sidebar: {
       '/cases/': [{ text: '用例目录', link: '/cases/' }, ...cases],
@@ -159,18 +223,10 @@ export default defineConfig({
           )
           if (!casePath) return html
 
-          const { jiraId, tags, category, summary } = readCaseFrontmatter(
-            env.frontmatter ?? {},
-            casePath[1],
-          )
+          const { jiraId, tags, project, category, summary } =
+            readCaseFrontmatter(env.frontmatter ?? {}, casePath[1])
           const terms = [
-            ...new Set([
-              jiraId,
-              ...tags,
-              category,
-              categoryLabel(category),
-              summary,
-            ]),
+            ...new Set([jiraId, ...tags, project, category, summary]),
           ]
             .filter(Boolean)
             .join(' ')

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DefaultTheme } from 'vitepress'
-import { categoryLabel } from '../../config/labels'
 
 const props = defineProps<{
   category: string
@@ -52,7 +51,7 @@ const formattedUpdate = computed(() =>
           withBase(`/categories/?category=${encodeURIComponent(category)}`)
         "
         target="_self"
-        >{{ categoryLabel(category) }}</a
+        >{{ category }}</a
       ></span
     >
   </div>

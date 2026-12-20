@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { categoryLabel } from '../../config/labels'
 import { data as cases } from '../data/cases.data'
 
-type FilterKey = 'category' | 'tag'
+const filterKeys = ['project', 'category', 'tag'] as const
+type FilterKey = (typeof filterKeys)[number]
 type Query = Record<FilterKey, string[]> & { page: number }
 
 const props = defineProps<{ mode: 'all' | 'tags' | 'categories' }>()
 const pageSize = 10
-const query = ref<Query>({ category: [], tag: [], page: 1 })
+const query = ref<Query>({ project: [], category: [], tag: [], page: 1 })
 const list = ref<HTMLElement>()
 
 function count(values: string[]) {
@@ -16,8 +16,12 @@ function count(values: string[]) {
   return counts
 }
 
+const projects = [...new Set(cases.map(({ project }) => project))].sort(
+  (left, right) => left.localeCompare(right, 'zh-CN'),
+)
+
 const categories = [...count(cases.map(({ category }) => category))]
-  .map(([value, total]) => ({ value, label: categoryLabel(value), total }))
+  .map(([value, total]) => ({ value, label: value, total }))
   .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
 const tags = [...count(cases.flatMap(({ tags }) => tags))]
   .map(([value, total]) => ({ value, label: value, total }))
@@ -28,6 +32,8 @@ const choiceKey = computed(() => (props.mode === 'tags' ? 'tag' : 'category'))
 const matching = computed(() =>
   cases.filter(
     (item) =>
+      (!query.value.project.length ||
+        query.value.project.includes(item.project)) &&
       (!query.value.category.length ||
         query.value.category.includes(item.category)) &&
       (!query.value.tag.length ||
@@ -49,6 +55,7 @@ function readQuery() {
   const params = new URLSearchParams(window.location.search)
   const page = Number(params.get('page'))
   query.value = {
+    project: [...new Set(params.getAll('project').filter(Boolean))],
     category: [...new Set(params.getAll('category').filter(Boolean))],
     tag: [...new Set(params.getAll('tag').filter(Boolean))],
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
@@ -57,7 +64,7 @@ function readQuery() {
 
 function updateQuery(next: Query) {
   const url = new URL(window.location.href)
-  for (const key of ['category', 'tag'] as const) {
+  for (const key of filterKeys) {
     url.searchParams.delete(key)
     for (const value of next[key]) url.searchParams.append(key, value)
   }
@@ -102,6 +109,24 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 <template>
   <section ref="list" class="case-catalog vp-raw" aria-label="测试用例列表">
     <div v-if="mode === 'all'" class="case-filters">
+      <ElSelect
+        :model-value="query.project"
+        :teleported="false"
+        filterable
+        multiple
+        clearable
+        collapse-tags
+        placeholder="选择项目"
+        aria-label="按项目筛选"
+        @update:model-value="setFilter('project', $event)"
+      >
+        <ElOption
+          v-for="project in projects"
+          :key="project"
+          :label="project"
+          :value="project"
+        />
+      </ElSelect>
       <ElSelect
         :model-value="query.category"
         :teleported="false"
@@ -216,8 +241,12 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 
 .case-filters {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 180px));
+  grid-template-columns: repeat(3, minmax(0, 180px));
   gap: 8px;
+
+  @media (max-width: 639px) {
+    grid-template-columns: repeat(2, minmax(0, 180px));
+  }
 }
 
 .case-choices {

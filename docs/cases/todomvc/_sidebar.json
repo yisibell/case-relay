@@ -1,0 +1,10 @@
+{
+  ".": "TodoMVC",
+  "tasks": "待办事项",
+  "tasks/create": "新增",
+  "tasks/edit": "编辑",
+  "tasks/complete": "完成状态",
+  "tasks/delete": "删除",
+  "tasks/filter": "筛选",
+  "tasks/persistence": "刷新后保留"
+}

@@ -1,13 +1,17 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const environments = {
-  Ft: 'https://ft-nuxt.jjshouse.com',
-  Pre: 'https://p.jjshouse.com',
-}
+import siteConfig from './config/test-sites.json' with { type: 'json' }
 
-const target = process.env.TEST_ENV ?? 'Ft'
-if (target !== 'Ft' && target !== 'Pre') {
-  throw new Error(`TEST_ENV 必须为 Ft 或 Pre，当前值为 ${target}`)
+const sites: Record<string, Record<string, string>> = siteConfig
+const site = process.env.TEST_SITE ?? 'todomvc'
+const environment = process.env.TEST_ENV ?? 'demo'
+const environments = Object.hasOwn(sites, site) ? sites[site] : undefined
+const baseURL =
+  environments && Object.hasOwn(environments, environment)
+    ? environments[environment]
+    : undefined
+if (!baseURL) {
+  throw new Error(`未配置测试目标 ${site}/${environment}`)
 }
 
 const username = process.env.PLAYWRIGHT_HTTP_USERNAME
@@ -19,7 +23,7 @@ if (Boolean(username) !== Boolean(password)) {
 }
 const httpCredentials =
   username && password
-    ? { username, password, origin: environments[target] }
+    ? { username, password, origin: new URL(baseURL).origin }
     : undefined
 
 export default defineConfig({
@@ -27,9 +31,13 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['json', { outputFile: 'test-results/playwright-summary.json' }],
+  ],
   use: {
-    baseURL: environments[target],
+    baseURL,
     httpCredentials,
     locale: 'en-US',
     // Network traces can contain the Authorization header.
@@ -37,6 +45,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: `chromium-${target}`, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: `chromium-${site}-${environment}`,
+      testDir: `./tests/e2e/${site}`,
+      metadata: { site, environment },
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 })
