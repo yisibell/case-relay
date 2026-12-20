@@ -12,7 +12,21 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { JSONReport } from '@playwright/test/reporter'
+import minimist from 'minimist'
 import type { PlaywrightRun } from '../.vitepress/shared/playwright-report.ts'
+
+const usage = '用法：pnpm reports:playwright'
+const args = minimist(process.argv.slice(2), {
+  boolean: 'help',
+  unknown(argument) {
+    throw new Error(`未知参数：${argument}\n${usage}`)
+  },
+})
+if (args.help) {
+  console.log(usage)
+  process.exit(0)
+}
+if (args._.length) throw new Error(usage)
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const htmlReport = join(root, 'playwright-report')

@@ -20,6 +20,7 @@ declare module 'vue' {
     DocumentList: typeof import('./../theme/components/DocumentList.vue')['default']
     ElButton: typeof import('element-plus/es/components/button/index.mjs')['ElButton']
     ElEmpty: typeof import('element-plus/es/components/empty/index.mjs')['ElEmpty']
+    ElInput: typeof import('element-plus/es/components/input/index.mjs')['ElInput']
     ElOption: typeof import('element-plus/es/components/select/index.mjs')['ElOption']
     ElPagination: typeof import('element-plus/es/components/pagination/index.mjs')['ElPagination']
     ElSelect: typeof import('element-plus/es/components/select/index.mjs')['ElSelect']

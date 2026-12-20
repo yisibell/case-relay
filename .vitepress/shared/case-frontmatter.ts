@@ -4,17 +4,23 @@ function readText(value: unknown): string | undefined {
 
 export function readCaseFrontmatter(
   frontmatter: Record<string, unknown>,
-  directory?: string,
+  directories: readonly string[] = [],
 ) {
+  const [projectDirectory, businessDirectory] = directories
+  const project =
+    readText(frontmatter.project) ?? projectDirectory ?? 'unclassified'
+  const category = [readText(frontmatter.category), businessDirectory].find(
+    (value) => value && value !== project && value !== projectDirectory,
+  )
   const jiraId = readText(frontmatter.jiraId)
   const tags: unknown[] = Array.isArray(frontmatter.tags)
     ? frontmatter.tags
     : []
 
   return {
-    project: readText(frontmatter.project) ?? directory ?? 'unclassified',
+    project,
     jiraId: jiraId && /^[A-Z][A-Z0-9_]*-\d+$/.test(jiraId) ? jiraId : undefined,
-    category: readText(frontmatter.category) ?? directory ?? 'unclassified',
+    category: category ?? 'unclassified',
     tags: [
       ...new Set(tags.map(readText).filter((tag): tag is string => !!tag)),
     ],

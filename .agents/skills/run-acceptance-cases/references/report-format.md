@@ -35,3 +35,25 @@
 ```
 
 对每条选中的用例输出一节，保持与用例文件一致的编号。
+
+## Midscene 回放
+
+每轮验收有可用截图时，默认导出 HTML 回放。在本轮报告的截图目录写入 `evidence.json`。按采集顺序列出有截图的步骤，在 `content` 记录实际采集时间、观察和相关断言结果。只导出适合发布的当次截图，缺少截图的观察留在 Markdown。无可用截图或导出失败时，在 Markdown 报告记录原因。
+
+```json
+{
+  "id": "todomvc-demo-CASE-0014_2026-12-20_171130",
+  "title": "CASE-0014 添加一条待办 · TodoMVC demo",
+  "steps": [
+    {
+      "title": "确认初始状态",
+      "content": "截图时输入框可见，待办列表为空。",
+      "screenshot": "before.png"
+    }
+  ]
+}
+```
+
+`id` 使用本轮的唯一标识，由字母、数字、短横线和下划线组成。截图路径相对于 JSON 文件，支持 PNG 和 JPEG。在仓库根目录运行 `pnpm reports:midscene <证据 JSON 文件>`。导出结果是 `docs/public/midscene-reports/<id>.html`，随站点发布。已有同名报告时保留其内容。
+
+在 Markdown 报告加入 `<a :href="withBase('/midscene-reports/<id>.html')">查看 Midscene 步骤回放</a>`，替换其中的 `<id>`。

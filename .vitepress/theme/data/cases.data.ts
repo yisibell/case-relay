@@ -56,13 +56,10 @@ export default createContentLoader('cases/**/CASE-*.md', {
   async transform(pages): Promise<TestCase[]> {
     const cases: TestCase[] = []
     for (const { url, src, frontmatter } of pages) {
-      const match = url.match(/^\/cases\/(.+\/)?(CASE-\d{4,})(?:\.html)?$/)
+      const match = url.match(/^\/cases\/(?:(.+)\/)?(CASE-\d{4,})(?:\.html)?$/)
       if (!match) continue
       const [, directory, id] = match
-      const metadata = readCaseFrontmatter(
-        frontmatter,
-        directory?.split('/')[0],
-      )
+      const metadata = readCaseFrontmatter(frontmatter, directory?.split('/'))
       const title = src?.match(/^#\s+CASE-\d{4,}\s+(.+)$/m)?.[1].trim() ?? id
       const expectedResult = src?.match(
         /^- 预期结果[：:][ \t]*(?:\r?\n[ \t]+\d+\.[ \t]*)?(\S[^\r\n]*)/m,

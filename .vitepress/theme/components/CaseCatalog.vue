@@ -3,11 +3,17 @@ import { data as cases } from '../data/cases.data'
 
 const filterKeys = ['project', 'category', 'tag'] as const
 type FilterKey = (typeof filterKeys)[number]
-type Query = Record<FilterKey, string[]> & { page: number }
+type Query = Record<FilterKey, string[]> & { jiraId: string; page: number }
 
 const props = defineProps<{ mode: 'all' | 'tags' | 'categories' }>()
 const pageSize = 10
-const query = ref<Query>({ project: [], category: [], tag: [], page: 1 })
+const query = ref<Query>({
+  project: [],
+  category: [],
+  tag: [],
+  jiraId: '',
+  page: 1,
+})
 const list = ref<HTMLElement>()
 
 function count(values: string[]) {
@@ -29,17 +35,19 @@ const tags = [...count(cases.flatMap(({ tags }) => tags))]
 const choices = computed(() => (props.mode === 'tags' ? tags : categories))
 const choiceKey = computed(() => (props.mode === 'tags' ? 'tag' : 'category'))
 
-const matching = computed(() =>
-  cases.filter(
+const matching = computed(() => {
+  const jiraId = query.value.jiraId.trim().toUpperCase()
+  return cases.filter(
     (item) =>
+      (!jiraId || item.jiraId?.includes(jiraId)) &&
       (!query.value.project.length ||
         query.value.project.includes(item.project)) &&
       (!query.value.category.length ||
         query.value.category.includes(item.category)) &&
       (!query.value.tag.length ||
         item.tags.some((tag) => query.value.tag.includes(tag))),
-  ),
-)
+  )
+})
 const currentPage = computed(() =>
   Math.min(
     query.value.page,
@@ -58,24 +66,32 @@ function readQuery() {
     project: [...new Set(params.getAll('project').filter(Boolean))],
     category: [...new Set(params.getAll('category').filter(Boolean))],
     tag: [...new Set(params.getAll('tag').filter(Boolean))],
+    jiraId: props.mode === 'all' ? (params.get('jiraId') ?? '') : '',
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   }
 }
 
-function updateQuery(next: Query) {
+function updateQuery(next: Query, replace = false) {
   const url = new URL(window.location.href)
   for (const key of filterKeys) {
     url.searchParams.delete(key)
     for (const value of next[key]) url.searchParams.append(key, value)
   }
+  const jiraId = next.jiraId.trim()
+  if (jiraId) url.searchParams.set('jiraId', jiraId)
+  else url.searchParams.delete('jiraId')
   if (next.page > 1) url.searchParams.set('page', String(next.page))
   else url.searchParams.delete('page')
   if (url.href !== window.location.href) {
-    window.history.replaceState(
-      { ...window.history.state, scrollPosition: window.scrollY },
-      '',
-    )
-    window.history.pushState({}, '', url)
+    if (replace) {
+      window.history.replaceState(window.history.state, '', url)
+    } else {
+      window.history.replaceState(
+        { ...window.history.state, scrollPosition: window.scrollY },
+        '',
+      )
+      window.history.pushState({}, '', url)
+    }
   }
   query.value = next
 }
@@ -161,6 +177,15 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
           :value="tag.value"
         />
       </ElSelect>
+      <ElInput
+        :model-value="query.jiraId"
+        clearable
+        placeholder="搜索 Jira 编号"
+        aria-label="搜索 Jira 编号"
+        @update:model-value="
+          updateQuery({ ...query, jiraId: $event, page: 1 }, true)
+        "
+      />
     </div>
     <div
       v-else
@@ -241,7 +266,7 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 
 .case-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 180px));
+  grid-template-columns: repeat(4, minmax(0, 180px));
   gap: 8px;
 
   @media (max-width: 639px) {

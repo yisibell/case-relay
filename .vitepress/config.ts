@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createMermaid } from 'mermaid'
 import AutoImport from 'unplugin-auto-import/vite'
@@ -90,11 +90,12 @@ function readPages(
 }
 
 const cases = readPages(casesDirectory, '/cases/')
-const reports = readPages(
-  new URL('../docs/reports/', import.meta.url),
-  '/reports/',
-  true,
-)
+const reportsDirectory = new URL('../docs/reports/', import.meta.url)
+const reportDirectoryPath = fileURLToPath(reportsDirectory)
+const reportSidebar = () => [
+  { text: '报告目录', link: '/reports/' },
+  ...readPages(reportsDirectory, '/reports/', true),
+]
 const editPattern = process.env.DOCS_EDIT_PATTERN?.trim()
 const mermaid = createMermaid()
 mermaid.initialize({
@@ -139,6 +140,34 @@ export default defineConfig({
   },
   vite: {
     plugins: [
+      {
+        name: 'case-relay:report-sidebar',
+        apply: 'serve',
+        hotUpdate({ file, server }) {
+          if (
+            this.environment.name !== 'client' ||
+            !file.endsWith('.md') ||
+            relative(reportDirectoryPath, file).startsWith('..')
+          ) {
+            return
+          }
+
+          const theme = server.config.vitepress?.site.themeConfig
+          if (!theme) return
+          const next = reportSidebar()
+          if (
+            JSON.stringify(theme.sidebar['/reports/']) === JSON.stringify(next)
+          )
+            return
+
+          theme.sidebar['/reports/'] = next
+          const { moduleGraph, hot } = this.environment
+          // The report index and sidebar both consume the same virtual site data.
+          const siteData = moduleGraph.getModuleById('/@siteData')
+          if (siteData) moduleGraph.invalidateModule(siteData)
+          hot.send({ type: 'full-reload' })
+        },
+      },
       AutoImport({
         include: [
           /\.vue(?:\?|$)/,
@@ -209,7 +238,7 @@ export default defineConfig({
     ],
     sidebar: {
       '/cases/': [{ text: '用例目录', link: '/cases/' }, ...cases],
-      '/reports/': [{ text: '报告目录', link: '/reports/' }, ...reports],
+      '/reports/': reportSidebar(),
     },
     search: {
       provider: 'local',
@@ -219,12 +248,12 @@ export default defineConfig({
           if (env.frontmatter?.search === false) return ''
 
           const casePath = env.relativePath?.match(
-            /^cases\/(?:([^/]+)\/)?(?:[^/]+\/)*CASE-\d{4,}\.md$/,
+            /^cases\/(?:(.+)\/)?CASE-\d{4,}\.md$/,
           )
           if (!casePath) return html
 
           const { jiraId, tags, project, category, summary } =
-            readCaseFrontmatter(env.frontmatter ?? {}, casePath[1])
+            readCaseFrontmatter(env.frontmatter ?? {}, casePath[1]?.split('/'))
           const terms = [
             ...new Set([jiraId, ...tags, project, category, summary]),
           ]

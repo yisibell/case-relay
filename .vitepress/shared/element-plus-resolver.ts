@@ -9,6 +9,7 @@ const [resolveElementPlus] = ElementPlusResolver({
 const componentEntries: Record<string, string> = {
   ElButton: 'button',
   ElEmpty: 'empty',
+  ElInput: 'input',
   ElOption: 'select',
   ElPagination: 'pagination',
   ElSelect: 'select',
