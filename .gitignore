@@ -2,4 +2,5 @@ node_modules/
 .vitepress/cache/
 .vitepress/dist/
 /playwright-report/
+/.case-runs/
 /test-results/

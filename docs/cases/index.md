@@ -1,3 +1,4 @@
-# 验收用例
+# 用例目录
 
-<CaseCatalog mode="all" />
+- [需求验收](./jira/index.md) · 按 Jira 需求查阅验收场景。
+- [稳定回归](./regression/index.md) · 按业务功能查阅长期维护的用例。

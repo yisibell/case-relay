@@ -1,0 +1,51 @@
+{
+  "id": "regression-tasks-workflow-CASE-0028_2026-12-21_121238_f41c75e9",
+  "title": "CASE-0028 待办从新增到清空的完整流程 · TodoMVC demo",
+  "steps": [
+    {
+      "title": "01 打开首页",
+      "content": "2026-12-21T12:14:27.295Z · PASS · 列表为空，新增输入框显示 What needs to be done?。",
+      "screenshot": "01.png"
+    },
+    {
+      "title": "02 逐条输入并按 Enter",
+      "content": "2026-12-21T12:14:40.168Z · PASS · 依次显示「整理会议纪要」「准备发布清单」，新增输入框清空，计数为 2 items left。",
+      "screenshot": "02.png"
+    },
+    {
+      "title": "03 双击第一项并改名，按 Enter 保存",
+      "content": "2026-12-21T12:14:55.755Z · PASS · 第一项更新为「发送会议纪要」，第二项仍为「准备发布清单」，计数为 2 items left。",
+      "screenshot": "03.png"
+    },
+    {
+      "title": "04 勾选第一项",
+      "content": "2026-12-21T12:14:55.920Z · PASS · 「发送会议纪要」已完成，「准备发布清单」未完成，计数为 1 item left。",
+      "screenshot": "04.png"
+    },
+    {
+      "title": "05 切换到 Active",
+      "content": "2026-12-21T12:14:56.072Z · PASS · 仅显示未勾选的「准备发布清单」。",
+      "screenshot": "05.png"
+    },
+    {
+      "title": "06 切换到 Completed",
+      "content": "2026-12-21T12:14:56.338Z · PASS · 仅显示已勾选的「发送会议纪要」。",
+      "screenshot": "06.png"
+    },
+    {
+      "title": "07 返回 All 并刷新",
+      "content": "2026-12-21T12:14:56.855Z · PASS · 「发送会议纪要」仍勾选，「准备发布清单」仍未勾选，计数为 1 item left。",
+      "screenshot": "07.png"
+    },
+    {
+      "title": "08 点击 Clear completed",
+      "content": "2026-12-21T12:15:09.886Z · PASS · 仅剩未完成的「准备发布清单」，Clear completed 按钮消失。",
+      "screenshot": "08.png"
+    },
+    {
+      "title": "09 悬停剩余待办并点击 Delete",
+      "content": "2026-12-21T12:15:10.101Z · PASS · 列表为空，新增输入框可聚焦，未禁用且可编辑。",
+      "screenshot": "09.png"
+    }
+  ]
+}

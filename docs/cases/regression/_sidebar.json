@@ -1,0 +1,10 @@
+{
+  "tasks": "待办事项",
+  "tasks/create": "新增",
+  "tasks/edit": "编辑",
+  "tasks/status": "完成状态",
+  "tasks/remove": "删除",
+  "tasks/filter": "筛选",
+  "tasks/persistence": "刷新保留",
+  "tasks/workflow": "完整流程"
+}

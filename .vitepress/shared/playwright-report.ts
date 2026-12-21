@@ -1,6 +1,7 @@
 export interface PlaywrightRun {
   id: string
-  site?: string
+  stages: ('jira' | 'regression')[]
+  site: string
   environment: string
   startedAt: string
   passed: number

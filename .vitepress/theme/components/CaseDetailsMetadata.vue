@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { data as cases } from '../data/cases.data'
+import { data } from '../data/cases.data'
+const cases = data.cases
 
 const { page } = useData()
 const byPath = new Map(

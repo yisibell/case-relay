@@ -15,6 +15,7 @@ declare module 'vue' {
     CaseCatalog: typeof import('./../theme/components/CaseCatalog.vue')['default']
     CaseDetailsMetadata: typeof import('./../theme/components/CaseDetailsMetadata.vue')['default']
     CaseJiraReference: typeof import('./../theme/components/CaseJiraReference.vue')['default']
+    CaseKeyCopy: typeof import('./../theme/components/CaseKeyCopy.vue')['default']
     CaseMetadata: typeof import('./../theme/components/CaseMetadata.vue')['default']
     CaseReports: typeof import('./../theme/components/CaseReports.vue')['default']
     DocumentList: typeof import('./../theme/components/DocumentList.vue')['default']
@@ -27,5 +28,6 @@ declare module 'vue' {
     ElTag: typeof import('element-plus/es/components/tag/index.mjs')['ElTag']
     ElTimeline: typeof import('element-plus/es/components/timeline/index.mjs')['ElTimeline']
     ElTimelineItem: typeof import('element-plus/es/components/timeline/index.mjs')['ElTimelineItem']
+    ElTooltip: typeof import('element-plus/es/components/tooltip/index.mjs')['ElTooltip']
   }
 }

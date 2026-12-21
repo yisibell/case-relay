@@ -12,6 +12,7 @@ export default defineConfig(
     '.vitepress/dist/',
     '.vitepress/.temp/',
     'playwright-report/',
+    '.case-runs/',
     'test-results/',
     'pnpm-lock.yaml',
   ]),

@@ -5,10 +5,12 @@ import { readCaseFrontmatter } from '../../shared/case-frontmatter.ts'
 import { getFileModifiedTime } from '../../shared/document-timestamps.ts'
 
 interface TestCase {
+  caseKey: string
+  stage: 'jira' | 'regression'
+  sources: string[]
   id: string
   title: string
   url: string
-  project: string
   category: string
   tags: string[]
   createdAt?: string
@@ -18,7 +20,7 @@ interface TestCase {
   summary?: string
 }
 
-export declare const data: TestCase[]
+export declare const data: { cases: TestCase[] }
 
 const docsDir = fileURLToPath(new URL('../../../docs/', import.meta.url))
 
@@ -53,19 +55,26 @@ function readJiraUrl(value: unknown): string | undefined {
 
 export default createContentLoader('cases/**/CASE-*.md', {
   includeSrc: true,
-  async transform(pages): Promise<TestCase[]> {
+  async transform(pages): Promise<typeof data> {
     const cases: TestCase[] = []
     for (const { url, src, frontmatter } of pages) {
       const match = url.match(/^\/cases\/(?:(.+)\/)?(CASE-\d{4,})(?:\.html)?$/)
       if (!match) continue
       const [, directory, id] = match
-      const metadata = readCaseFrontmatter(frontmatter, directory?.split('/'))
+      const stage = directory.startsWith('jira/') ? 'jira' : 'regression'
+      const metadata = readCaseFrontmatter(frontmatter, directory.split('/'))
+      const sources = Array.isArray(frontmatter.sources)
+        ? frontmatter.sources.filter((key: unknown) => typeof key === 'string')
+        : []
       const title = src?.match(/^#\s+CASE-\d{4,}\s+(.+)$/m)?.[1].trim() ?? id
       const expectedResult = src?.match(
         /^- 预期结果[：:][ \t]*(?:\r?\n[ \t]+\d+\.[ \t]*)?(\S[^\r\n]*)/m,
       )?.[1]
       cases.push({
         id,
+        stage,
+        caseKey: directory + '/' + id,
+        sources,
         title,
         url,
         ...metadata,
@@ -75,10 +84,11 @@ export default createContentLoader('cases/**/CASE-*.md', {
         summary: metadata.summary ?? expectedResult?.trim(),
       })
     }
-    return cases.sort(
+    cases.sort(
       (left, right) =>
         (right.createdAt ?? '').localeCompare(left.createdAt ?? '') ||
         right.id.localeCompare(left.id, 'en', { numeric: true }),
     )
+    return { cases }
   },
 })

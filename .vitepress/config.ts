@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createMermaid } from 'mermaid'
@@ -10,23 +10,37 @@ import { getFileModifiedTime } from './shared/document-timestamps.ts'
 import { elementPlusResolver } from './shared/element-plus-resolver.ts'
 import { readReportExecutionTime } from './shared/report-execution-time.ts'
 
-const casesDirectory = new URL('../docs/cases/', import.meta.url)
-const sidebarLabels = new Map<string, Record<string, unknown>>()
-for (const project of readdirSync(casesDirectory, { withFileTypes: true })) {
-  if (!project.isDirectory()) continue
-  const labelsFile = new URL(`${project.name}/_sidebar.json`, casesDirectory)
-  if (!existsSync(labelsFile)) continue
+const casesDirectory = new URL('../docs/cases/regression/', import.meta.url)
+const sidebarLabels: Record<string, string> = JSON.parse(
+  readFileSync(new URL('_sidebar.json', casesDirectory), 'utf8'),
+)
 
-  try {
-    const labels: unknown = JSON.parse(readFileSync(labelsFile, 'utf8'))
-    if (!labels || typeof labels !== 'object' || Array.isArray(labels)) {
-      throw new Error('目录映射必须是 JSON 对象')
-    }
-    sidebarLabels.set(project.name, labels as Record<string, unknown>)
-  } catch (error) {
-    throw new Error(`无法读取目录映射 ${fileURLToPath(labelsFile)}`, {
-      cause: error,
-    })
+function readGroup(
+  directory: URL,
+  route: string,
+  newestFirst: boolean,
+  folders: string[],
+) {
+  const path = folders[0] === 'regression' ? folders.slice(1) : folders
+  const reportRoot =
+    newestFirst &&
+    folders.length === 1 &&
+    (folders[0] === 'jira' || folders[0] === 'regression')
+  const label =
+    route === '/reports/batches/'
+      ? '批量验收汇总'
+      : reportRoot
+        ? folders[0] === 'jira'
+          ? '需求验收'
+          : '稳定回归'
+        : sidebarLabels[path.join('/')]
+  return {
+    link: reportRoot ? route : undefined,
+    text:
+      typeof label === 'string' && label.trim()
+        ? label
+        : folders[folders.length - 1],
+    items: readPages(directory, route, newestFirst, folders),
   }
 }
 
@@ -43,20 +57,14 @@ function readPages(
     )
   const groups = entries
     .filter((entry) => entry.isDirectory())
-    .map(({ name }) => {
-      const folders = [...parents, name]
-      const [project, ...relative] = folders
-      const label = sidebarLabels.get(project)?.[relative.join('/') || '.']
-      return {
-        text: typeof label === 'string' && label.trim() ? label : name,
-        items: readPages(
-          new URL(`${name}/`, directory),
-          `${route}${name}/`,
-          newestFirst,
-          folders,
-        ),
-      }
-    })
+    .map(({ name }) =>
+      readGroup(
+        new URL(`${name}/`, directory),
+        `${route}${name}/`,
+        newestFirst,
+        [...parents, name],
+      ),
+    )
     .filter(({ items }) => items.length)
   const pages = entries
     .filter(
@@ -89,7 +97,25 @@ function readPages(
   return [...groups, ...pages.map(({ text, link }) => ({ text, link }))]
 }
 
-const cases = readPages(casesDirectory, '/cases/')
+const caseSidebars: Record<string, DefaultTheme.SidebarItem[]> = {
+  '/cases/regression/': [
+    { text: '回归用例', link: '/cases/regression/' },
+    ...readPages(casesDirectory, '/cases/regression/'),
+  ],
+}
+const jiraDirectory = new URL('../jira/', casesDirectory)
+const jiraIndex = { text: '需求用例', link: '/cases/jira/' }
+caseSidebars['/cases/jira/'] = [jiraIndex]
+for (const { name } of readdirSync(jiraDirectory, {
+  withFileTypes: true,
+}).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))) {
+  const route = `/cases/jira/${name}/`
+  const items = readPages(new URL(name + '/', jiraDirectory), route)
+  if (!items.length) continue
+  const group = { text: name, items }
+  caseSidebars['/cases/jira/'].push(group)
+  caseSidebars[route] = [jiraIndex, group]
+}
 const reportsDirectory = new URL('../docs/reports/', import.meta.url)
 const reportDirectoryPath = fileURLToPath(reportsDirectory)
 const reportSidebar = () => [
@@ -114,6 +140,32 @@ export default defineConfig({
   lastUpdated: true,
   markdown: {
     config(md) {
+      // Only decorate the leading ID in case headings. Keep the original heading for anchors and search.
+      md.core.ruler.push('case-key', ({ tokens, env }) => {
+        const key = env.relativePath?.match(
+          /^cases\/([\w/-]+\/(CASE-\d{4,}))\.md$/,
+        )
+        if (!key) return
+        const heading = tokens.findIndex(
+          (t) => t.type === 'heading_open' && t.tag === 'h1',
+        )
+        if (heading < 0) return
+        const text = tokens[heading + 1]?.children?.find(
+          (t) => t.type === 'text',
+        )
+        if (text?.content.startsWith(key[2] + ' '))
+          text.meta = { ...text.meta, caseKey: key[1], caseId: key[2] }
+      })
+      const renderText = md.renderer.rules.text!
+      md.renderer.rules.text = (tokens, index, options, env, renderer) => {
+        const html = renderText(tokens, index, options, env, renderer)
+        const meta = tokens[index].meta
+        if (!meta?.caseKey) return html
+        return html.replace(
+          meta.caseId,
+          `<CaseKeyCopy case-key="${meta.caseKey}">${meta.caseId}</CaseKeyCopy>`,
+        )
+      }
       const renderFence = md.renderer.rules.fence!
       md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
         const { info, content } = tokens[index]
@@ -213,6 +265,7 @@ export default defineConfig({
         activeMatch: '^/guide/',
         items: [
           { text: '项目介绍', link: '/guide/project-overview' },
+          { text: '站点和环境', link: '/guide/site-config' },
           { text: '技术实施方案', link: '/guide/test-plan' },
           { text: '用例格式', link: '/guide/test-case-format' },
           { text: 'Skill 使用说明', link: '/guide/skills' },
@@ -220,8 +273,10 @@ export default defineConfig({
       },
       {
         text: '用例',
+        activeMatch: '^/(cases|tags|categories|archive)/',
         items: [
-          { text: '全部用例', link: '/cases/' },
+          { text: '需求验收', link: '/cases/jira/' },
+          { text: '稳定回归', link: '/cases/regression/' },
           { text: '标签', link: '/tags/' },
           { text: '分类', link: '/categories/' },
           { text: '归档', link: '/archive/' },
@@ -231,13 +286,15 @@ export default defineConfig({
         text: '报告',
         activeMatch: '^/reports/',
         items: [
-          { text: 'Ego Lite 验收', link: '/reports/' },
-          { text: 'Playwright 回归', link: '/reports/playwright/' },
+          { text: '批量验收汇总', link: '/reports/batches/' },
+          { text: '需求验收报告', link: '/reports/jira/' },
+          { text: '稳定回归报告', link: '/reports/regression/' },
+          { text: 'Playwright 报告', link: '/reports/playwright/' },
         ],
       },
     ],
     sidebar: {
-      '/cases/': [{ text: '用例目录', link: '/cases/' }, ...cases],
+      ...caseSidebars,
       '/reports/': reportSidebar(),
     },
     search: {
@@ -252,10 +309,18 @@ export default defineConfig({
           )
           if (!casePath) return html
 
-          const { jiraId, tags, project, category, summary } =
-            readCaseFrontmatter(env.frontmatter ?? {}, casePath[1]?.split('/'))
+          const { jiraId, tags, category, summary } = readCaseFrontmatter(
+            env.frontmatter ?? {},
+            casePath[1]?.split('/'),
+          )
           const terms = [
-            ...new Set([jiraId, ...tags, project, category, summary]),
+            ...new Set([
+              env.relativePath.slice(6, -3),
+              jiraId,
+              ...tags,
+              category,
+              summary,
+            ]),
           ]
             .filter(Boolean)
             .join(' ')

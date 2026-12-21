@@ -6,19 +6,16 @@ export function readCaseFrontmatter(
   frontmatter: Record<string, unknown>,
   directories: readonly string[] = [],
 ) {
-  const [projectDirectory, businessDirectory] = directories
-  const project =
-    readText(frontmatter.project) ?? projectDirectory ?? 'unclassified'
-  const category = [readText(frontmatter.category), businessDirectory].find(
-    (value) => value && value !== project && value !== projectDirectory,
-  )
-  const jiraId = readText(frontmatter.jiraId)
+  const [stage, scope] = directories
+  const category =
+    readText(frontmatter.category) ??
+    (stage === 'regression' ? scope : undefined)
+  const jiraId = stage === 'jira' ? scope : readText(frontmatter.jiraId)
   const tags: unknown[] = Array.isArray(frontmatter.tags)
     ? frontmatter.tags
     : []
 
   return {
-    project,
     jiraId: jiraId && /^[A-Z][A-Z0-9_]*-\d+$/.test(jiraId) ? jiraId : undefined,
     category: category ?? 'unclassified',
     tags: [

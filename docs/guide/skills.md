@@ -2,28 +2,73 @@
 
 ## 生成或补全用例
 
-`prd-to-test-cases` 根据 Jira 和 PRD 生成或补全 Markdown 验收用例，整理前置条件、测试数据、操作步骤、预期结果和待确认事项。
+`prd-to-test-cases` 根据 Jira 需求和 PRD 编写 Markdown 用例，整理前置条件、测试数据、操作步骤和预期结果。规则不明确或测试数据缺失时，Agent 会在用例末尾列出待确认事项。
 
-**怎么用**  
-输入 Skill 名和 Jira 编号或用例编号。也可以附上 PRD 后只输入 Skill 名。Agent 会从需求和已有用例读取项目、环境等信息，并记录待确认事项。 [Markdown 验收用例格式](test-case-format.md)
+**怎么用**
+
+在 Agent 对话中输入 Skill 名和 Jira 编号。也可以附上 PRD，直接输入 Skill 名。补全已有用例时，提供用例编号或路径，Agent 会保留原编号和已声明的适用环境。字段和示例见 [Markdown 用例格式](test-case-format.md)。
 
 **使用示例**
 
-> `prd-to-test-cases CASE-0027` — 补全现有用例。
+> `prd-to-test-cases JJSTD-12345` — 根据可读取的 Jira 需求生成验收用例。
 >
-> `prd-to-test-cases JJSTD-12345` — 根据可读取的 Jira 需求生成用例。
+> `prd-to-test-cases jira/JJSTD-12345/CASE-0001` — 补全[修改待办标题](../cases/jira/JJSTD-12345/CASE-0001.md)的操作步骤和预期结果。
+>
+> `prd-to-test-cases CASE-0014` — 补全已有的[添加一条待办](../cases/regression/tasks/create/CASE-0014.md)回归用例。
+
+用例编号在各自目录内独立分配。例如，`JJSTD-12345` 和 `JJSTD-12346` 下都有 `CASE-0001`。遇到同号用例时，写出从 `jira/` 或 `regression/` 开始的完整路径，就能指定要处理的那一条。
 
 ## 运行验收用例
 
-`run-acceptance-cases` 通过 Ego Lite 在指定环境执行 Markdown 用例。每轮保存验收报告和关键证据，并从当次截图生成 Midscene 回放。
+`run-case` 通过 Ego Lite 在指定环境执行 Markdown 用例。可以只跑一条，也可以把同一需求、测试阶段或标签下的用例交给 Agent 分批执行。每条用例单独保存报告，整轮进度在[批量验收汇总](../reports/batches/index.md)中查看。
 
-**怎么用**  
-输入 Skill 名、用例编号和环境。用例只有一个适用的非生产环境时，可以省略环境。Skill 在新建的任务空间里执行，保留用户现有页面和数据。 [Ego Lite 验收报告](../reports/index.md)
+**怎么用**
+
+确认 Agent 能访问仓库并通过 `ego-browser` 连接 Ego Lite。在对话中输入 Skill 名和执行范围。每轮只使用一个环境。可以在末尾写 `demo`，也可以用 `--env demo` 明确指定。省略时优先读取 `TEST_ENV`，再使用[站点配置](site-config.md)中的 `defaultEnv`。生产环境须明确指定并授权。
 
 **使用示例**
 
-> `run-acceptance-cases CASE-0027 Ft`
+> `run-case CASE-0014 demo` — 执行一条新增待办用例。
+>
+> `run-case CASE-0014 CASE-0015 CASE-0016` — 一次执行三条指定用例，编号之间用空格分隔。
+>
+> `run-case jira/JJSTD-12345/CASE-0001 jira/JJSTD-12346/CASE-0001` — 执行两个需求下短编号相同的用例。
+>
+> `run-case JJSTD-12346 demo` — 执行该需求下的全部用例。
+>
+> `run-case regression/tasks/edit demo` — 执行编辑功能的全部稳定回归用例。
 
-确认本轮 Ft 验收通过后，另发一条 `run-acceptance-cases CASE-0027 Pre`。
+### 按测试阶段、标签和分类筛选
 
-执行 TodoMVC 的 `run-acceptance-cases CASE-0028` 会自动选用 `demo` 环境。 [TodoMVC 回放示例](../reports/todomvc/tasks/create/CASE-0014_2026-12-20_171130.md)
+| 对话指令 | 执行范围 |
+| --- | --- |
+| `run-case jira` | 全部需求验收用例 |
+| `run-case regression` | 全部稳定回归用例 |
+| `run-case all` | 两个阶段的全部用例 |
+| `run-case --tag 编辑` | 两个阶段中带有“编辑”标签的用例 |
+| `run-case --category tasks` | 业务分类为 `tasks` 的用例 |
+| `run-case --stage regression --category tasks --tag 编辑 --tag 删除` | 稳定回归中属于 `tasks` 且带有“编辑”或“删除”标签的用例 |
+
+标签和分类按完整名称匹配。同一个条件给出多个值时，重复写 `--tag` 或 `--category`，匹配其中任意一个值即可。阶段、分类、标签和指定用例范围须同时满足。Agent 按完整路径去重，短编号仍匹配多条时会列出候选路径，确认后再执行。
+
+### 自动分批和断点续跑
+
+> `run-case all --batch-size 5 --env demo` — 每批 5 条，连续执行两个阶段的全部用例。
+
+默认每批 5 条，`--batch-size` 可指定其他正整数。以当前 20 条演示用例为例，一次发起后，Agent 分 4 批逐条执行。每条保存报告后立即登记结果，每批结束时简报进度并继续下一批。个别用例失败或阻塞时，其他可独立执行的用例继续运行。
+
+开始时 Agent 会返回运行编号。中断后可在同一工作区查询进度或继续执行，将下方示例中的编号换成本轮实际编号。
+
+> `run-case --status` — 列出本地任务和运行编号。
+>
+> `run-case --status 2026-12-21_100000_ab12cd34` — 查看指定运行的完成数、剩余数及各状态统计。
+>
+> `run-case --resume 2026-12-21_100000_ab12cd34` — 沿用原来的清单、环境和批次，从第一条未登记的用例继续。
+
+进度保存在本地 `.case-runs/`，不会随 Git 同步。续跑时 Agent 先核对当前页面和已有证据。如果报告已经写完但进度尚未登记，先核验并补登记，避免重复操作。已登记的 `PASS`、`FAIL` 和 `BLOCKED` 都会跳过。需要复测时，按汇总中的完整路径另开一轮。
+
+### 查看报告
+
+打开[批量验收汇总](../reports/batches/index.md)，按运行编号查看每批的通过、失败、阻塞和待执行数量。点击用例路径查看原始步骤，点击“查看报告”核对实际结果和证据。有可用截图时，Agent 还会导出本轮 Midscene 回放。文档站重新构建并发布后，团队即可查阅最新汇总。
+
+如需在终端预览选择范围，可以运行 `pnpm run-case plan --stage jira --tag 编辑`。预览只列出匹配用例和批次，不启动浏览器，也不创建任务。实际浏览器验收仍由对话中的 `run-case` Skill 执行。
