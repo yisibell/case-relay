@@ -28,7 +28,7 @@ pnpm docs:preview
 
 VitePress 直接使用这里的 Markdown。新增用例或报告后，下一次构建会自动更新目录、侧栏和搜索索引。静态产物位于 `.vitepress/dist/`，可部署到团队的静态站点托管。部署在域名子路径时，构建前设置 `DOCS_BASE=/子路径/`。 [VitePress 部署指南](https://vitepress.dev/guide/deploy)
 
-使用 GitHub Pages 时，把项目推到目标仓库，在仓库的 **Settings → Pages** 将发布源选为 **GitHub Actions**，然后手动运行 **Deploy test documentation**。工作流会读取 Pages 的子路径配置并发布构建产物。选择与用例和报告的团队可见范围相符的托管位置。
+使用 GitHub Pages 时，在仓库的 **Settings → Pages** 将发布源选为 **GitHub Actions**。每次推送到 `main` 分支都会自动触发部署，也可以在 **Actions** 页面手动运行 **Deploy test documentation**。工作流会读取 Pages 的子路径配置并发布构建产物。选择与用例和报告的团队可见范围相符的托管位置。
 
 GitHub Pages 构建会根据部署仓库和分支生成「编辑此页」链接。本地或其他部署环境可通过 `DOCS_EDIT_PATTERN` 指定编辑地址模板，例如 `https://github.com/组织/仓库/edit/main/docs/:path`。VitePress 会把 `:path` 替换成页面对应的 Markdown 路径。
 
