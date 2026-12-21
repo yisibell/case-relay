@@ -1,3 +1,3 @@
 # 用例归档
 
-<CaseArchive />
+<CaseCatalog mode="archive" />

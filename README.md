@@ -2,6 +2,7 @@
 
 CaseRelay 是通用的用例与回归测试项目。使用 Ego Lite 执行 Markdown 验收用例，用 Playwright 运行自动化回归，并通过 VitePress 发布用例、报告和测试流程。
 
+- [站点和环境配置](docs/guide/site-config.md)
 - [项目介绍](docs/guide/project-overview.md)
 - [技术实施方案](docs/guide/test-plan.md)
 - [Skill 使用说明](docs/guide/skills.md)
@@ -10,16 +11,16 @@ CaseRelay 是通用的用例与回归测试项目。使用 Ego Lite 执行 Markd
 - [报告目录](docs/reports/index.md)
 - [Markdown 用例格式](docs/guide/test-case-format.md)
 
-验收用例保存在 `docs/cases/<项目>/<业务功能>/<子功能>/<用例编号>.md`，报告保存在 `docs/reports/<项目>/<业务功能>/<子功能>/`。用能访问仓库的 AI Agent 加载 `prd-to-test-cases` 生成或补全用例，加载 `run-acceptance-cases` 按用例编号执行。执行验收时，Agent 还需要能通过 `ego-browser` 连接 Ego Lite。
+[需求验收](docs/cases/jira/index.md) 按 Jira 编号组织，[稳定回归](docs/cases/regression/index.md) 按业务功能和子功能组织。测试阶段由目录 `jira` 或 `regression` 确定。报告保存在 `docs/reports/` 下的同名相对目录。用能访问仓库的 AI Agent 加载 `prd-to-test-cases` 生成或补全用例，加载 `run-case` 按用例路径执行。执行验收时，Agent 还需要能通过 `ego-browser` 连接 Ego Lite。
 
-Playwright 回归使用 `pnpm test:e2e`，默认执行 TodoMVC 的 demo 环境。可以通过 `TEST_SITE` 和 `TEST_ENV` 选择 [站点配置](config/test-sites.json) 里的目标。JJ’s House 用例位于 `docs/cases/jjshouse/`，使用验收 Skill 执行。安装浏览器与运行命令见 [Playwright 每日回归](docs/guide/test-plan.md#playwright-每日回归)。
+Playwright 回归使用 `pnpm test:e2e`，两个测试阶段共用 [config/env/test-sites.json](config/env/test-sites.json)，默认指向 TodoMVC demo。修改站点、默认环境和地址后，用 `pnpm site:check` 核对目标。可用 `TEST_ENV` 临时切换环境。通过 `TEST_STAGE=jira` 或 `TEST_STAGE=regression` 可单独运行一个阶段。安装浏览器与运行命令见 [Playwright 每日回归](docs/guide/test-plan.md#playwright-每日回归)。
 
 测试结束后可运行 `pnpm reports:playwright`，将完整报告导出到文档站的 [Playwright 回归报告](docs/reports/playwright/index.md)。
 
 ## 文档站预览与部署
 
 ```sh
-pnpm install --frozen-lockfile
+pnpm install
 pnpm docs:dev
 pnpm docs:typecheck
 pnpm docs:build

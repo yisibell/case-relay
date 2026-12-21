@@ -2,10 +2,13 @@
   "name": "case-relay",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@9.15.9",
+  "keywords": ["e2e", "playwright", "ego-lite", "agent"],
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "format": "eslint . --fix --fix-type layout",
+    "site:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-site.ts",
+    "test:run-case": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/run-case.test.ts",
+    "run-case": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/run-case.ts",
     "cases:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-case-ids.ts",
     "cases:new": "pnpm cases:check --new",
     "test:e2e": "playwright test",
@@ -40,6 +43,11 @@
     "vitepress": "2.0.0-alpha.21",
     "vue": "^3.5",
     "vue-eslint-parser": "^10",
-    "vue-tsc": "~2.2.12"
-  }
+    "vue-tsc": "~2.2.12",
+    "yaml": "2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@9.15.9"
 }

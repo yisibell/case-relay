@@ -14,6 +14,7 @@ const componentEntries: Record<string, string> = {
   ElPagination: 'pagination',
   ElSelect: 'select',
   ElTag: 'tag',
+  ElTooltip: 'tooltip',
   ElTimeline: 'timeline',
   ElTimelineItem: 'timeline',
 }

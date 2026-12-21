@@ -1,18 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import siteConfig from './config/test-sites.json' with { type: 'json' }
+import { resolveTarget } from './config/test-target.ts'
 
-const sites: Record<string, Record<string, string>> = siteConfig
-const site = process.env.TEST_SITE ?? 'todomvc'
-const environment = process.env.TEST_ENV ?? 'demo'
-const environments = Object.hasOwn(sites, site) ? sites[site] : undefined
-const baseURL =
-  environments && Object.hasOwn(environments, environment)
-    ? environments[environment]
-    : undefined
-if (!baseURL) {
-  throw new Error(`未配置测试目标 ${site}/${environment}`)
-}
+const { site, environment, baseURL } = resolveTarget()
+
+const stage = process.env.TEST_STAGE
+if (stage && stage !== 'jira' && stage !== 'regression')
+  throw new Error('TEST_STAGE 仅支持 jira 或 regression')
 
 const username = process.env.PLAYWRIGHT_HTTP_USERNAME
 const password = process.env.PLAYWRIGHT_HTTP_PASSWORD
@@ -37,6 +31,8 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/playwright-summary.json' }],
   ],
   use: {
+    ...devices['Desktop Chrome'],
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     baseURL,
     httpCredentials,
     locale: 'en-US',
@@ -44,12 +40,6 @@ export default defineConfig({
     trace: httpCredentials ? 'off' : 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [
-    {
-      name: `chromium-${site}-${environment}`,
-      testDir: `./tests/e2e/${site}`,
-      metadata: { site, environment },
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
+  grep: stage ? new RegExp('\\[' + stage + '/') : undefined,
+  metadata: { site, environment },
 })

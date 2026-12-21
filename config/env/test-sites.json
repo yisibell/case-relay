@@ -1,0 +1,7 @@
+{
+  "site": "todomvc",
+  "defaultEnv": "demo",
+  "environments": {
+    "demo": "https://demo.playwright.dev/todomvc/#/"
+  }
+}

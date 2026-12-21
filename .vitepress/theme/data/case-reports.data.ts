@@ -21,11 +21,10 @@ export default createContentLoader('reports/**/*.md', {
       if (!src || url.endsWith('/')) continue
 
       const [header, ...sections] = src.split(/^##[ \t]+/m)
-      const environment =
-        header
-          .match(/^- 环境[：:][ \t]*([^\r\n]+)/m)?.[1]
-          .replaceAll('`', '')
-          .trim() || url.match(/^\/reports\/(Ft|Pre)\//)?.[1]
+      const environment = header
+        .match(/^- 环境[：:][ \t]*([^\r\n]+)/m)?.[1]
+        .replaceAll('`', '')
+        .trim()
       const slug = url.slice(url.lastIndexOf('/') + 1).replace(/\.html$/, '')
       const executedAt = readReportExecutionTime(header, slug) ?? slug
 
@@ -36,7 +35,9 @@ export default createContentLoader('reports/**/*.md', {
         const status = section
           .match(/^- 状态[：:]\s*(.+)$/m)?.[1]
           .replaceAll('`', '')
-        const related = (byCase[caseId] ??= [])
+        const caseKey =
+          url.slice('/reports/'.length, url.lastIndexOf('/') + 1) + caseId
+        const related = (byCase[caseKey] ??= [])
         if (!related.some((report) => report.url === url)) {
           related.push({ url, environment, executedAt, status })
         }

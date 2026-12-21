@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { data as cases } from '../data/cases.data'
+import { data } from '../data/cases.data'
 
-const filterKeys = ['project', 'category', 'tag'] as const
+const filterKeys = ['stage', 'category', 'tag'] as const
 type FilterKey = (typeof filterKeys)[number]
 type Query = Record<FilterKey, string[]> & { jiraId: string; page: number }
 
-const props = defineProps<{ mode: 'all' | 'tags' | 'categories' }>()
+const props = defineProps<{
+  mode: 'all' | 'tags' | 'categories' | 'archive'
+  stage?: 'jira' | 'regression'
+}>()
+const cases = data.cases.filter(
+  (item) => !props.stage || item.stage === props.stage,
+)
 const pageSize = 10
 const query = ref<Query>({
-  project: [],
+  stage: [],
   category: [],
   tag: [],
   jiraId: '',
@@ -22,10 +28,6 @@ function count(values: string[]) {
   return counts
 }
 
-const projects = [...new Set(cases.map(({ project }) => project))].sort(
-  (left, right) => left.localeCompare(right, 'zh-CN'),
-)
-
 const categories = [...count(cases.map(({ category }) => category))]
   .map(([value, total]) => ({ value, label: value, total }))
   .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
@@ -36,12 +38,12 @@ const choices = computed(() => (props.mode === 'tags' ? tags : categories))
 const choiceKey = computed(() => (props.mode === 'tags' ? 'tag' : 'category'))
 
 const matching = computed(() => {
+  if (props.mode === 'archive') return cases
   const jiraId = query.value.jiraId.trim().toUpperCase()
   return cases.filter(
     (item) =>
+      (!query.value.stage.length || query.value.stage.includes(item.stage)) &&
       (!jiraId || item.jiraId?.includes(jiraId)) &&
-      (!query.value.project.length ||
-        query.value.project.includes(item.project)) &&
       (!query.value.category.length ||
         query.value.category.includes(item.category)) &&
       (!query.value.tag.length ||
@@ -63,7 +65,11 @@ function readQuery() {
   const params = new URLSearchParams(window.location.search)
   const page = Number(params.get('page'))
   query.value = {
-    project: [...new Set(params.getAll('project').filter(Boolean))],
+    stage: props.stage
+      ? []
+      : params
+          .getAll('stage')
+          .filter((s) => s === 'jira' || s === 'regression'),
     category: [...new Set(params.getAll('category').filter(Boolean))],
     tag: [...new Set(params.getAll('tag').filter(Boolean))],
     jiraId: props.mode === 'all' ? (params.get('jiraId') ?? '') : '',
@@ -123,25 +129,30 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 </script>
 
 <template>
-  <section ref="list" class="case-catalog vp-raw" aria-label="测试用例列表">
-    <div v-if="mode === 'all'" class="case-filters">
+  <section
+    ref="list"
+    class="case-catalog"
+    :class="{ 'vp-raw': mode !== 'archive' }"
+    aria-label="测试用例列表"
+  >
+    <div
+      v-if="mode === 'all'"
+      class="case-filters"
+      :class="{ 'all-stages': !stage }"
+    >
       <ElSelect
-        :model-value="query.project"
+        v-if="!stage"
+        :model-value="query.stage"
         :teleported="false"
-        filterable
         multiple
         clearable
         collapse-tags
-        placeholder="选择项目"
-        aria-label="按项目筛选"
-        @update:model-value="setFilter('project', $event)"
+        placeholder="测试阶段"
+        aria-label="按测试阶段筛选"
+        @update:model-value="setFilter('stage', $event)"
       >
-        <ElOption
-          v-for="project in projects"
-          :key="project"
-          :label="project"
-          :value="project"
-        />
+        <ElOption label="需求验收" value="jira" />
+        <ElOption label="稳定回归" value="regression" />
       </ElSelect>
       <ElSelect
         :model-value="query.category"
@@ -188,7 +199,7 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
       />
     </div>
     <div
-      v-else
+      v-else-if="mode !== 'archive'"
       class="case-choices"
       :aria-label="mode === 'tags' ? '用例标签' : '用例分类'"
     >
@@ -210,14 +221,23 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
     </div>
 
     <p class="case-count" aria-live="polite">{{ matching.length }} 条用例</p>
-    <ul v-if="pageItems.length" class="case-items">
-      <li v-for="item in pageItems" :key="item.id" class="case-item">
+    <CaseArchive v-if="mode === 'archive'" :items="pageItems" />
+    <ul v-else-if="pageItems.length" class="case-items">
+      <li v-for="item in pageItems" :key="item.caseKey" class="case-item">
+        <small v-if="!stage">{{
+          item.stage === 'jira' ? '需求验收' : '稳定回归'
+        }}</small>
+        <small v-else-if="item.stage === 'regression'">{{
+          item.caseKey.split('/').slice(1, -1).join(' / ')
+        }}</small>
         <div class="case-heading">
           <h2>
             <a :href="withBase(item.url)">{{ item.title }}</a>
           </h2>
           <div class="case-references">
-            <a class="case-id" :href="withBase(item.url)">{{ item.id }}</a>
+            <CaseKeyCopy :case-key="item.caseKey" compact>{{
+              item.id
+            }}</CaseKeyCopy>
             <CaseJiraReference
               v-if="item.jiraId"
               :id="item.jiraId"
@@ -245,7 +265,7 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
     <ElEmpty v-else description="暂无符合条件的用例" :image-size="64" />
     <ElPagination
       v-if="matching.length > pageSize"
-      class="case-pagination"
+      class="case-pagination vp-raw"
       :current-page="currentPage"
       :page-size="pageSize"
       :total="matching.length"
@@ -265,8 +285,13 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 }
 
 .case-filters {
+  @media (min-width: 640px) {
+    &.all-stages {
+      grid-template-columns: repeat(4, minmax(0, 180px));
+    }
+  }
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 180px));
+  grid-template-columns: repeat(3, minmax(0, 180px));
   gap: 8px;
 
   @media (max-width: 639px) {
@@ -351,18 +376,6 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 10px;
-}
-
-.case-id {
-  color: var(--vp-c-text-2);
-  font-family: var(--vp-font-family-mono);
-  font-size: 13px;
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    text-decoration: underline;
-  }
 }
 
 .case-summary {

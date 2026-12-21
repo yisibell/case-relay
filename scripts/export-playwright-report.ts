@@ -9,10 +9,11 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { JSONReport } from '@playwright/test/reporter'
 import minimist from 'minimist'
+import { validName } from '../config/test-target.ts'
 import type { PlaywrightRun } from '../.vitepress/shared/playwright-report.ts'
 
 const usage = '用法：pnpm reports:playwright'
@@ -37,28 +38,39 @@ if (!existsSync(summary) || !existsSync(join(htmlReport, 'index.html'))) {
 }
 
 const report: JSONReport = JSON.parse(await readFile(summary, 'utf8'))
-const project = report.config.projects[0]
-if (!project || report.config.projects.length !== 1) {
-  throw new Error('报告必须对应一个 Playwright 项目。')
+const { site, environment } = report.config.metadata
+if (!validName(site) || !validName(environment))
+  throw new Error('Playwright 报告缺少有效的站点名称或环境。')
+type Suite = JSONReport['suites'][number]
+function collect(suite: Suite): Suite['specs'] {
+  return [...suite.specs, ...(suite.suites ?? []).flatMap(collect)]
 }
-const site = project.metadata?.site
-const environment =
-  project.metadata?.environment ??
-  project.name.match(/^chromium-(Ft|Pre)$/)?.[1]
-if (
-  typeof environment !== 'string' ||
-  !/^[a-z0-9-]+$/i.test(environment) ||
-  (site !== undefined &&
-    (typeof site !== 'string' || !/^[a-z0-9-]+$/i.test(site)))
-) {
-  throw new Error('报告缺少有效的站点或环境标识。')
-}
-
+const stages = new Set<'jira' | 'regression'>()
+const cases = report.suites.flatMap(collect).flatMap((spec) =>
+  spec.tests.map((test) => {
+    const key = test.annotations.find((a) => a.type === 'caseKey')?.description
+    if (
+      !key ||
+      !/^(jira\/[A-Z][A-Z0-9_]*-\d+|regression\/[a-z0-9-]+\/[a-z0-9-]+)\/CASE-\d{4,}$/.test(
+        key,
+      )
+    )
+      throw new Error('缺少有效的 caseKey：' + spec.title)
+    stages.add(key.startsWith('jira/') ? 'jira' : 'regression')
+    return {
+      key,
+      test,
+      testId: spec.id,
+      title: spec.title.slice(spec.title.indexOf(']') + 1).trim(),
+    }
+  }),
+)
 const startedAt = new Date(report.stats.startTime).toISOString()
-const suffix = site ? `${site}-${environment}` : environment
+const suffix = `${site}-${environment}`.replaceAll(' ', '-')
 const id = `${startedAt.replaceAll(':', '-')}-${suffix.toLowerCase()}`
 const run: PlaywrightRun = {
   id,
+  stages: [...stages],
   site,
   environment,
   startedAt,
@@ -87,4 +99,50 @@ if (existsSync(target)) {
     await rm(staging, { recursive: true, force: true })
   }
   console.log(`已导出 Playwright 报告到 ${target}`)
+}
+
+for (const { key, test, title, testId } of cases) {
+  const result = test.results.at(-1)
+  if (!result || result.status === 'skipped') continue
+  const status =
+    test.status === 'flaky'
+      ? 'FLAKY'
+      : result.status === 'passed'
+        ? 'PASS'
+        : result.status === 'interrupted'
+          ? 'BLOCKED'
+          : 'FAIL'
+  const folder = join(root, 'docs/reports', dirname(key))
+  const caseId = key.split('/').at(-1)!
+  const caseFile = join(root, 'docs/cases', key + '.md')
+  await access(caseFile)
+  const link = relative(folder, caseFile).replaceAll('\\', '/')
+  const time = new Date(result.startTime).toISOString()
+  const filename =
+    caseId +
+    '_' +
+    time.slice(0, 10) +
+    '_' +
+    time.slice(11, 23).replaceAll(':', '').replace('.', '_') +
+    '.md'
+  await mkdir(folder, { recursive: true })
+  await writeFile(
+    join(folder, filename),
+    `# ${title} · Playwright
+
+- 测试阶段：${key.startsWith('jira/') ? '需求验收' : '稳定回归'}
+- 站点：${site}
+- 环境：${environment}
+- 执行时间：${time}
+- 用例文件：[${caseId}](${link})
+
+## ${caseId} ${title}
+
+- 状态：${status}
+- 执行次数：${test.results.length}
+- 最后一次耗时：${result.duration} ms
+
+<a :href="withBase('/playwright-reports/${id}/index.html#?testId=${testId}')" target="_blank" rel="noopener">查看 Playwright 断言和执行步骤</a>
+`,
+  )
 }
