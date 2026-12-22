@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-22T06-42-05.488Z-todomvc-development",
+  "stages": [
+    "regression",
+    "jira"
+  ],
+  "site": "todomvc",
+  "environment": "development",
+  "startedAt": "2026-12-22T06:42:05.488Z",
+  "passed": 20,
+  "failed": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "errors": 0
+}

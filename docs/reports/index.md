@@ -7,7 +7,7 @@ const reports = computed(() => theme.value.sidebar['/reports/'].slice(1))
 
 [批量验收汇总](./batches/index.md) · [需求验收](./jira/index.md) · [稳定回归](./regression/index.md) · [Playwright](./playwright/index.md)
 
-按测试阶段浏览。打开报告可查看执行环境、验收结果、实际观察和关联用例。
+当前环境为 <code>{{ theme.reportEnvironment }}</code>。按测试阶段浏览验收结果、实际观察和关联用例。
 
 <DocumentList v-if="reports.length" :items="reports" />
 <p v-else>暂无验收报告。</p>

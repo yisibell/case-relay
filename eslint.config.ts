@@ -12,6 +12,7 @@ export default defineConfig(
     '.vitepress/dist/',
     '.vitepress/.temp/',
     'playwright-report/',
+    'docs/public/playwright-reports/',
     '.case-runs/',
     'test-results/',
     'pnpm-lock.yaml',
@@ -48,6 +49,7 @@ export default defineConfig(
   },
   {
     files: ['**/*.json'],
+    ignores: ['package.json'],
     languageOptions: { parser: format.parserPlain },
     rules: { 'format/prettier': ['error', { parser: 'json' }] },
   },

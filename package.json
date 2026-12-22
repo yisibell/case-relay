@@ -1,23 +1,52 @@
 {
   "name": "case-relay",
+  "version": "1.0.0",
+  "description": "",
   "private": true,
+  "author": {
+    "name": "yisibell",
+    "email": "yisiwings@163.com"
+  },
   "type": "module",
-  "keywords": ["e2e", "playwright", "ego-lite", "agent"],
+  "keywords": [
+    "e2e",
+    "playwright",
+    "ego-lite",
+    "agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yisibell/case-relay.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yisibell/case-relay/issues"
+  },
+  "license": "MIT",
   "scripts": {
+    "docs:dev": "tsx scripts/docs/dev.ts",
+    "docs:build": "pnpm cases:check && tsx scripts/docs/build.ts",
+    "docs:build:dev": "pnpm docs:build --env development",
+    "docs:build:ft": "pnpm docs:build --env ft",
+    "docs:build:pre": "pnpm docs:build --env pre",
+    "docs:build:prod": "pnpm docs:build --env production",
+    "docs:preview": "tsx scripts/docs/preview.ts",
+    "docs:typecheck": "vue-tsc --noEmit",
+    "cases:run": "tsx scripts/cases/run.ts",
+    "cases:check": "tsx scripts/cases/check.ts",
+    "cases:new": "tsx scripts/cases/new.ts",
+    "test:e2e": "tsx scripts/e2e/test-e2e.ts",
+    "test:e2e:dev": "pnpm test:e2e --env development",
+    "test:e2e:ft": "pnpm test:e2e --env ft",
+    "test:e2e:pre": "pnpm test:e2e --env pre",
+    "test:e2e:prod": "pnpm test:e2e --env production",
+    "reports:midscene": "tsx scripts/reports/midscene.ts",
+    "reports:playwright": "tsx scripts/reports/playwright.ts",
     "lint": "eslint . --max-warnings=0",
     "format": "eslint . --fix --fix-type layout",
-    "site:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-site.ts",
-    "test:run-case": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/run-case.test.ts",
-    "run-case": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/run-case.ts",
-    "cases:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-case-ids.ts",
-    "cases:new": "pnpm cases:check --new",
-    "test:e2e": "playwright test",
-    "reports:midscene": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/export-midscene-report.ts",
-    "reports:playwright": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/export-playwright-report.ts",
-    "docs:dev": "vitepress dev",
-    "docs:build": "pnpm cases:check && vitepress build",
-    "docs:preview": "vitepress preview",
-    "docs:typecheck": "vue-tsc --noEmit"
+    "test:unit": "tsx --test \"tests/unit/**/*.test.ts\""
+  },
+  "dependencies": {
+    "config": "^5.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -25,16 +54,19 @@
     "@playwright/test": "^1.66.1",
     "@types/minimist": "^1.2.5",
     "@types/node": "^22",
+    "cross-env": "^10.1.0",
     "cz-conventional-changelog": "^6.1.3",
     "element-plus": "^2",
     "eslint": "^10.17.0",
     "eslint-plugin-format": "^2.0.1",
     "eslint-plugin-vue": "^10",
+    "execa": "^10.2.1",
     "image-size": "^2.4.0",
     "jiti": "^2",
     "mermaid": "^13.0.0",
     "minimist": "^1.2.8",
     "sass": "^1.109.0",
+    "tsx": "^4.23.16",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8",
     "unplugin-auto-import": "^21.1.0",

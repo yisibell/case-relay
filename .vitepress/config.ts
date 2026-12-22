@@ -1,14 +1,21 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createMermaid } from 'mermaid'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
-import { defineConfig, type DefaultTheme } from 'vitepress'
+import { defineConfigWithTheme, type DefaultTheme } from 'vitepress'
+import config from '../config/environment.ts'
 import { readCaseFrontmatter } from './shared/case-frontmatter.ts'
 import { getFileModifiedTime } from './shared/document-timestamps.ts'
 import { elementPlusResolver } from './shared/element-plus-resolver.ts'
 import { readReportExecutionTime } from './shared/report-execution-time.ts'
+import {
+  copyPublicAssets,
+  allowReportRequest,
+  reportEnvironment,
+  reportRoute,
+} from './shared/report-scope.ts'
 
 const casesDirectory = new URL('../docs/cases/regression/', import.meta.url)
 const sidebarLabels: Record<string, string> = JSON.parse(
@@ -27,7 +34,7 @@ function readGroup(
     folders.length === 1 &&
     (folders[0] === 'jira' || folders[0] === 'regression')
   const label =
-    route === '/reports/batches/'
+    newestFirst && folders.length === 1 && folders[0] === 'batches'
       ? '批量验收汇总'
       : reportRoot
         ? folders[0] === 'jira'
@@ -35,7 +42,7 @@ function readGroup(
           : '稳定回归'
         : sidebarLabels[path.join('/')]
   return {
-    link: reportRoot ? route : undefined,
+    link: reportRoot ? `/reports/${folders[0]}/` : undefined,
     text:
       typeof label === 'string' && label.trim()
         ? label
@@ -116,13 +123,22 @@ for (const { name } of readdirSync(jiraDirectory, {
   caseSidebars['/cases/jira/'].push(group)
   caseSidebars[route] = [jiraIndex, group]
 }
-const reportsDirectory = new URL('../docs/reports/', import.meta.url)
+const reportsDirectory = new URL(`../docs${reportRoute}`, import.meta.url)
 const reportDirectoryPath = fileURLToPath(reportsDirectory)
 const reportSidebar = () => [
   { text: '报告目录', link: '/reports/' },
-  ...readPages(reportsDirectory, '/reports/', true),
+  ...(existsSync(reportsDirectory)
+    ? readPages(reportsDirectory, reportRoute, true)
+    : []),
 ]
-const editPattern = process.env.DOCS_EDIT_PATTERN?.trim()
+const docs = config.get<{
+  title: string
+  description: string
+  base: string
+  editPattern: string
+}>('docs')
+const base = docs.base.trim().replace(/^\/+|\/+$/g, '')
+const editPattern = docs.editPattern.trim()
 const mermaid = createMermaid()
 mermaid.initialize({
   theme: 'neutral',
@@ -131,12 +147,21 @@ mermaid.initialize({
 })
 await mermaid.preload({ types: ['flowchart'], themes: ['neutral'] })
 
-export default defineConfig({
+type DocsTheme = DefaultTheme.Config & { reportEnvironment: string }
+
+export default defineConfigWithTheme<DocsTheme>({
   lang: 'zh-CN',
-  title: 'CaseRelay',
-  description: '按业务查阅验收用例及报告。',
-  base: `${(process.env.DOCS_BASE || '').replace(/\/+$/, '')}/`,
+  title: docs.title,
+  description: docs.description,
+  base: base ? `/${base}/` : '/',
   srcDir: 'docs',
+  srcExclude: [
+    `reports/!(${reportEnvironment}|jira|regression|batches|playwright|index.md)/**`,
+    'public/**',
+  ],
+  async buildEnd({ srcDir, outDir }) {
+    await copyPublicAssets(srcDir, outDir)
+  },
   lastUpdated: true,
   markdown: {
     config(md) {
@@ -191,10 +216,21 @@ export default defineConfig({
     }
   },
   vite: {
+    build: { copyPublicDir: false },
     plugins: [
       {
         name: 'case-relay:report-sidebar',
         apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (!allowReportRequest(req.url ?? '', base, reportEnvironment)) {
+              res.statusCode = 404
+              res.end()
+              return
+            }
+            next()
+          })
+        },
         hotUpdate({ file, server }) {
           if (
             this.environment.name !== 'client' ||
@@ -259,6 +295,7 @@ export default defineConfig({
     ssr: { noExternal: ['element-plus'] },
   },
   themeConfig: {
+    reportEnvironment,
     nav: [
       {
         text: '指南',

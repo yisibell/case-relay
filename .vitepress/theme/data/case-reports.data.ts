@@ -1,5 +1,6 @@
 import { createContentLoader } from 'vitepress'
 import { readReportExecutionTime } from '../../shared/report-execution-time.ts'
+import { reportEnvironment, reportRoute } from '../../shared/report-scope.ts'
 
 interface CaseReport {
   url: string
@@ -12,7 +13,7 @@ type ReportsByCase = Record<string, CaseReport[]>
 
 export declare const data: ReportsByCase
 
-export default createContentLoader('reports/**/*.md', {
+export default createContentLoader(reportRoute.slice(1) + '**/*.md', {
   includeSrc: true,
   transform(reports): ReportsByCase {
     const byCase: ReportsByCase = {}
@@ -25,6 +26,8 @@ export default createContentLoader('reports/**/*.md', {
         .match(/^- 环境[：:][ \t]*([^\r\n]+)/m)?.[1]
         .replaceAll('`', '')
         .trim()
+      if (environment && environment !== reportEnvironment)
+        throw new Error(`报告环境与所在目录不一致：${url}`)
       const slug = url.slice(url.lastIndexOf('/') + 1).replace(/\.html$/, '')
       const executedAt = readReportExecutionTime(header, slug) ?? slug
 
@@ -36,7 +39,7 @@ export default createContentLoader('reports/**/*.md', {
           .match(/^- 状态[：:]\s*(.+)$/m)?.[1]
           .replaceAll('`', '')
         const caseKey =
-          url.slice('/reports/'.length, url.lastIndexOf('/') + 1) + caseId
+          url.slice(reportRoute.length, url.lastIndexOf('/') + 1) + caseId
         const related = (byCase[caseKey] ??= [])
         if (!related.some((report) => report.url === url)) {
           related.push({ url, environment, executedAt, status })

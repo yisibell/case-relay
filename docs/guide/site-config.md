@@ -1,54 +1,90 @@
 # 站点和环境
 
-打开仓库根目录的 `config/env/test-sites.json`。两个测试阶段共用这份配置。接入自己的站点时，修改站点名、默认环境和地址即可。
+两个测试阶段共用 `config/env/`。项目通过 `config` 包加载公共配置，再合并选定环境的同名 JSON 文件。每次只选择一个环境，未指定时由 `config` 默认加载 `development.json`。
+
+## 配置文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `default.json` | 公共站点名 `site`、文档站 `docs` |
+| `development.json` | 开发环境 |
+| `ft.json` | 测试环境 |
+| `pre.json` | 预发布环境 |
+| `production.json` | 正式环境 |
+
+新增环境时，在 `config/env/` 中创建同名 JSON 文件并填写 `baseURL`。例如创建 `qa-blue.json` 后运行 `pnpm test:e2e --env qa-blue --list`。`default.json`、`local.json`、`local-*.json` 和 `custom-environment-variables.json` 是保留配置，不能用作环境名。
+
+### 接入自己的站点
+
+例如要接入商城测试环境，先填写 `config/env/ft.json`。将示例地址替换为真实入口。
+
+```json
+{
+  "baseURL": "https://test.example.com/"
+}
+```
+
+再修改 `config/env/default.json`。保留已有的文档站设置。
 
 ```json
 {
   "site": "商城",
-  "defaultEnv": "test",
-  "environments": {
-    "test": "https://test.example.com/",
-    "pre": "https://pre.example.com/"
+  "docs": {
+    "base": "/",
+    "editPattern": ""
   }
 }
 ```
 
-| 字段 | 用法 |
-| --- | --- |
-| `site` | 报告中显示的站点名称，例如 `商城` 或 `todomvc` |
-| `defaultEnv` | 平时使用的环境名，须与下方的键完全一致 |
-| `environments` | 每个环境一行，值是完整的 HTTP(S) 入口地址，可含子路径和哈希路由 |
+`baseURL` 需要完整的 HTTP(S) 地址，可带子路径和哈希路由。未使用的环境可留空，选中空地址或不存在的环境时会停止执行。正式环境须确认目标和操作授权后再执行。
 
-只有一个环境时，保留一行地址即可。示例域名请换成实际地址。站点和环境名称支持中英文、数字、空格、点、短横线和下划线，以字母或数字开头。请勿将密码、令牌或敏感参数写入地址。HTTP Basic 认证可使用 `PLAYWRIGHT_HTTP_USERNAME` 和 `PLAYWRIGHT_HTTP_PASSWORD` 环境变量。
+### 选择与覆盖
+
+- 测试命令通过 `minimist` 解析 `--env`，再用 `execa` 为子进程设置 `NODE_ENV`。`config` 从 `config/env/` 加载对应配置。未传参时沿用终端的 `NODE_ENV`，未设置时使用 `development`。四个环境的 `baseURL` 均预设为 [TodoMVC](https://demo.playwright.dev/todomvc/#/)，环境名称不同，实际访问的是同一个站点。文档构建独立运行，不启动测试。
+- 配置从低到高依次为 `default.json`、环境文件、`local.json`、`local-<环境名>.json`。本地配置已加入 Git 忽略列表。只想覆盖个人开发地址时，将 `baseURL` 写入 `local-development.json`，避免覆盖其他环境。
+- 文档站配置集中在 `docs` 字段下，独立于测试入口 `baseURL`。构建文档不会执行测试。
+- 请勿将密码、令牌或敏感参数写入地址。HTTP Basic 认证使用 `PLAYWRIGHT_HTTP_USERNAME` 和 `PLAYWRIGHT_HTTP_PASSWORD` 环境变量。
+
+## 文档站配置
+
+在 `config/env/default.json` 的 `docs` 中设置公共标题、描述、部署路径和编辑链接。环境文件只需覆盖有差异的字段。`docs.base` 为部署路径，`docs.editPattern` 为编辑地址模板，保留 `:path` 占位符，留空可隐藏「编辑此页」。
+
+```sh
+pnpm docs:dev --env ft
+pnpm docs:build:dev
+pnpm docs:build:ft
+pnpm docs:build:pre
+pnpm docs:build:prod
+pnpm docs:preview --env production
+```
+
+`docs:dev`、`docs:build` 和 `docs:preview` 均优先使用 `--env`，其次读取 `NODE_ENV`，两者均未设置时使用 `development`。脚本通过 `NODE_CONFIG_ENV` 选择配置，保留 VitePress 自身的运行模式。预览只提供已构建的文件，请传入与构建时相同的环境。
+
+GitHub Pages 执行 `pnpm docs:build:dev`，加载 `development.json`，只发布开发环境的报告。工作流在构建步骤通过 `NODE_CONFIG` 覆盖 `docs.base` 和 `docs.editPattern`。部署路径由 Pages 提供，编辑链接指向当前仓库的 `main` 分支。本地运行 `pnpm docs:dev` 仍使用根路径 `/`。
 
 ## 确认当前目标
 
-```sh
-pnpm site:check
-```
-
-命令会校验配置并打印当前站点、环境和入口，不访问网络。若环境名拼写错误，会列出可选值。正常运行 `pnpm test:e2e` 会使用相同目标。
+`pnpm test:e2e` 启动时自动校验并打印站点、环境和入口地址。只想确认目标时，追加 `--list` 即可列出测试，无需启动浏览器。`pnpm cases:run plan` 在 JSON 输出的 `target` 中提供相同信息。`pnpm cases:new` 也会在创建用例前校验环境。
 
 ## 临时切换环境
 
-以下命令沿用上面的商城示例。PowerShell 中设置的变量会一直保留到删除变量或关闭当前终端。
-
-```powershell
-$env:TEST_ENV = 'pre'
-pnpm site:check
-pnpm test:e2e
-Remove-Item Env:TEST_ENV
-```
-
-macOS 和 Linux 可只为一条命令指定环境。
+先填写目标环境的 `baseURL`。以下示例适用于 PowerShell、macOS 和 Linux。`--env ft` 和 `--env=ft` 等效，参数仅对本次命令生效。
 
 ```sh
-TEST_ENV=pre pnpm test:e2e
+pnpm cases:new regression/tasks/edit "修改待办标题" --env ft
+pnpm cases:run plan --stage regression --env ft
+pnpm test:e2e:pre
 ```
 
-`TEST_ENV` 选择环境，`TEST_STAGE` 选择测试阶段。两者可以组合使用，例如 `TEST_ENV=pre TEST_STAGE=regression pnpm test:e2e`。省略测试阶段时执行两个阶段。
+Playwright 快捷命令 `pnpm test:e2e:pre` 等同于 `pnpm test:e2e --env pre`。后缀 `dev`、`ft`、`pre`、`prod` 分别对应开发、测试、预发布和正式环境。可追加 Playwright 参数，例如 `pnpm test:e2e:ft --list` 只列出测试。
+
+`TEST_STAGE` 单独控制 Playwright 测试阶段，可选 `jira` 或 `regression`，省略时执行两个阶段。批次创建后，`resume` 和 `record` 自动使用原任务环境，不允许改用其他环境。
 
 ## 用例和报告
+
+各环境共用 `docs/cases/`。执行时自动创建 `docs/reports/<环境>/`，按 `jira/`、`regression/` 和 `batches/` 保存用例报告和批量汇总。Playwright 与 Midscene 的原始附件分别存放在 `docs/public/playwright-reports/<环境>/` 和 `docs/public/midscene-reports/<环境>/`。
+
+例如，执行 FT 回归后，使用 `pnpm docs:dev --env ft` 查看报告。构建时只发布所选环境的报告和附件。预览读取最近一次构建产物，切换环境时先执行对应构建命令，例如 `pnpm docs:build:pre` 后再运行 `pnpm docs:preview --env pre`。
 
 - `pnpm cases:new` 将当前环境填到新用例的「适用环境」。已有 Markdown 保留原先的适用范围，迁移时按业务规则更新。
 - 使用验收 Skill 时可以显式指定环境，例如 `run-case jira/JJSTD-12345/CASE-0001 pre`。执行前核对用例适用范围。

@@ -24,19 +24,19 @@
 
 **怎么用**
 
-确认 Agent 能访问仓库并通过 `ego-browser` 连接 Ego Lite。在对话中输入 Skill 名和执行范围。每轮只使用一个环境。可以在末尾写 `demo`，也可以用 `--env demo` 明确指定。省略时优先读取 `TEST_ENV`，再使用[站点配置](site-config.md)中的 `defaultEnv`。生产环境须明确指定并授权。
+确认 Agent 能访问仓库并通过 `ego-browser` 连接 Ego Lite。在对话中输入 Skill 名和执行范围。每轮只使用一个环境。可以在末尾写 `ft`，也可以用 `--env ft` 明确指定。测试环境使用 `--env ft`，预发布环境使用 `--env pre`。省略时沿用 `NODE_ENV`，未设置时使用 `development`。以下 TodoMVC 示例可直接使用默认开发环境。详见[站点配置](site-config.md)。生产环境须明确指定并授权。
 
 **使用示例**
 
-> `run-case CASE-0014 demo` — 执行一条新增待办用例。
+> `run-case CASE-0014` — 执行一条新增待办用例。
 >
 > `run-case CASE-0014 CASE-0015 CASE-0016` — 一次执行三条指定用例，编号之间用空格分隔。
 >
 > `run-case jira/JJSTD-12345/CASE-0001 jira/JJSTD-12346/CASE-0001` — 执行两个需求下短编号相同的用例。
 >
-> `run-case JJSTD-12346 demo` — 执行该需求下的全部用例。
+> `run-case JJSTD-12346` — 执行该需求下的全部用例。
 >
-> `run-case regression/tasks/edit demo` — 执行编辑功能的全部稳定回归用例。
+> `run-case regression/tasks/edit` — 执行编辑功能的全部稳定回归用例。
 
 ### 按测试阶段、标签和分类筛选
 
@@ -53,7 +53,7 @@
 
 ### 自动分批和断点续跑
 
-> `run-case all --batch-size 5 --env demo` — 每批 5 条，连续执行两个阶段的全部用例。
+> `run-case all --batch-size 5` — 每批 5 条，连续执行两个阶段的全部用例。
 
 默认每批 5 条，`--batch-size` 可指定其他正整数。以当前 20 条演示用例为例，一次发起后，Agent 分 4 批逐条执行。每条保存报告后立即登记结果，每批结束时简报进度并继续下一批。个别用例失败或阻塞时，其他可独立执行的用例继续运行。
 
@@ -69,6 +69,6 @@
 
 ### 查看报告
 
-打开[批量验收汇总](../reports/batches/index.md)，按运行编号查看每批的通过、失败、阻塞和待执行数量。点击用例路径查看原始步骤，点击“查看报告”核对实际结果和证据。有可用截图时，Agent 还会导出本轮 Midscene 回放。文档站重新构建并发布后，团队即可查阅最新汇总。
+文档站只展示当前环境的记录，预览时使用与执行时一致的环境。打开[批量验收汇总](../reports/batches/index.md)，按运行编号查看每批的通过、失败、阻塞和待执行数量。点击用例路径查看原始步骤，点击“查看报告”核对实际结果和证据。有可用截图时，Agent 还会导出本轮 Midscene 回放。文档站重新构建并发布后，团队即可查阅最新汇总。
 
-如需在终端预览选择范围，可以运行 `pnpm run-case plan --stage jira --tag 编辑`。预览只列出匹配用例和批次，不启动浏览器，也不创建任务。实际浏览器验收仍由对话中的 `run-case` Skill 执行。
+如需在终端预览选择范围，可以运行 `pnpm cases:run plan --stage jira --tag 编辑`。预览只列出匹配用例和批次，不启动浏览器，也不创建任务。实际浏览器验收仍由对话中的 `run-case` Skill 执行。

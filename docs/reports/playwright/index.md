@@ -31,7 +31,7 @@ const dateTime = new Intl.DateTimeFormat('zh-CN', {
       <td>{{ run.failed }}<span v-if="run.errors">（另有 {{ run.errors }} 个运行错误）</span></td>
       <td>{{ run.flaky }}</td>
       <td>{{ run.skipped }}</td>
-      <td><a :href="withBase(`/playwright-reports/${run.id}/index.html`)" target="_blank" rel="noopener">查看完整报告</a></td>
+      <td><a :href="withBase(`/playwright-reports/${run.environment}/${run.id}/index.html`)" target="_blank" rel="noopener">查看完整报告</a></td>
     </tr>
   </tbody>
 </table>

@@ -1,8 +1,8 @@
 # 验收报告格式
 
-报告保存为 `docs/reports/<用例相对父目录>/<标识>_<YYYY-MM-DD>_<HHmmss>.md`。相对父目录与 docs/cases/ 下的路径完全一致，包含 jira/<Jira编号> 或 regression/<业务功能>/<子功能>。不同目录分开出报告，每条用例使用以短编号开头的二级标题。文件名使用执行时间。同一用例在不同环境执行时分别生成报告，使用同一用例编号和父目录。使用本轮配置的 site 和所选环境，正文写明测试阶段、站点、环境、实际访问地址、执行时间和时区。对使用的非敏感测试数据，记录实际值或阻塞原因，并保留指向用例文件和证据的相对链接。
+报告保存为 `docs/reports/<环境>/<用例相对父目录>/<标识>_<YYYY-MM-DD>_<HHmmss>.md`。相对父目录与 docs/cases/ 下的路径完全一致，包含 jira/<Jira编号> 或 regression/<业务功能>/<子功能>。不同目录分开出报告，每条用例使用以短编号开头的二级标题。文件名使用执行时间。同一用例在不同环境执行时分别生成报告，使用同一用例编号和父目录。使用本轮配置的 site 和所选环境，正文写明测试阶段、站点、环境、实际访问地址、执行时间和时区。对使用的非敏感测试数据，记录实际值或阻塞原因，并保留指向用例文件和证据的相对链接。
 
-批量任务每条用例独立保存，使用进度工具返回的 report 路径，文件名含运行编号。正文沿用下方模板。头部必须逐行填写测试阶段（jira 或 regression）、站点（配置中的 site）、环境、执行时间。只保留一个以用例短编号开头的二级标题，状态只填 PASS、FAIL 或 BLOCKED。必须填写实际结果和证据，取证失败时写明具体原因。工具按运行编号维护 `docs/reports/batches/<运行编号>.md`，无需手动统计。汇总页公开前检查报告内容及附件。
+批量任务每条用例独立保存，使用进度工具返回的 report 路径，文件名含运行编号。正文沿用下方模板。头部必须逐行填写测试阶段（jira 或 regression）、站点（配置中的 site）、环境、执行时间。只保留一个以用例短编号开头的二级标题，状态只填 PASS、FAIL 或 BLOCKED。必须填写实际结果和证据，取证失败时写明具体原因。工具按运行编号维护 `docs/reports/<环境>/batches/<运行编号>.md`，无需手动统计。汇总页公开前检查报告内容及附件。
 
 ## 取证要求
 
@@ -17,9 +17,9 @@
 
 - 测试阶段：regression
 - 站点：todomvc
-- 环境：demo
+- 环境：development
 - 实际访问地址：<当前环境 URL>
-- 用例文件：[CASE-0014.md](../../../../cases/regression/tasks/create/CASE-0014.md)
+- 用例文件：[CASE-0014.md](../../../../../cases/regression/tasks/create/CASE-0014.md)
 - 执行时间：<时间及所在时区>
 - 汇总：PASS 0 · FAIL 0 · BLOCKED 1
 
@@ -39,12 +39,13 @@
 
 ## Midscene 回放
 
-每轮验收有可用截图时，默认导出 HTML 回放。在本轮报告的截图目录写入 `evidence.json`。按采集顺序列出有截图的步骤，在 `content` 记录实际采集时间、观察和相关断言结果。只导出适合发布的当次截图，缺少截图的观察留在 Markdown。无可用截图或导出失败时，在 Markdown 报告记录原因。
+环境目录和 evidence.json 的 environment 字段必须使用进度工具返回的本轮环境名。每轮验收有可用截图时，默认导出 HTML 回放。在本轮报告的截图目录写入 `evidence.json`。按采集顺序列出有截图的步骤，在 `content` 记录实际采集时间、观察和相关断言结果。只导出适合发布的当次截图，缺少截图的观察留在 Markdown。无可用截图或导出失败时，在 Markdown 报告记录原因。
 
 ```json
 {
-  "id": "todomvc-demo-CASE-0014_2026-12-20_171130",
-  "title": "CASE-0014 添加一条待办 · TodoMVC demo",
+  "environment": "development",
+  "id": "todomvc-development-CASE-0014_2026-12-20_171130",
+  "title": "CASE-0014 添加一条待办 · TodoMVC development",
   "steps": [
     {
       "title": "确认初始状态",
@@ -55,6 +56,6 @@
 }
 ```
 
-`id` 使用本轮的唯一标识，由字母、数字、短横线和下划线组成。截图路径相对于 JSON 文件，支持 PNG 和 JPEG。在仓库根目录运行 `pnpm reports:midscene <证据 JSON 文件>`。导出结果是 `docs/public/midscene-reports/<id>.html`，随站点发布。已有同名报告时保留其内容。
+`id` 使用本轮的唯一标识，由字母、数字、短横线和下划线组成。截图路径相对于 JSON 文件，支持 PNG 和 JPEG。在仓库根目录运行 `pnpm reports:midscene <证据 JSON 文件>`。导出结果是 `docs/public/midscene-reports/<环境>/<id>.html`，随站点发布。已有同名报告时保留其内容。
 
-在 Markdown 报告加入 `<a :href="withBase('/midscene-reports/<id>.html')">查看 Midscene 步骤回放</a>`，替换其中的 `<id>`。
+在 Markdown 报告加入 `<a :href="withBase('/midscene-reports/<环境>/<id>.html')">查看 Midscene 步骤回放</a>`，替换其中的 `<环境>` 和 `<id>`。

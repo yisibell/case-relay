@@ -1,4 +1,6 @@
 node_modules/
+/config/env/local.json
+/config/env/local-*.json
 .vitepress/cache/
 .vitepress/dist/
 /playwright-report/

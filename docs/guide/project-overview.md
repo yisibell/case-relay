@@ -9,7 +9,7 @@ CaseRelay 用 Markdown 管理测试用例，用 Playwright 自动执行场景，
 | [需求验收](../cases/jira/index.md) | 按 Jira 编号核对本次变更，覆盖保存、取消等行为 | [修改待办标题](../cases/jira/JJSTD-12345/CASE-0001.md) |
 | [稳定回归](../cases/regression/index.md) | 按业务功能维护长期重复执行的场景 | [待办完整流程](../cases/regression/tasks/workflow/CASE-0028.md) |
 
-两个阶段共用[站点配置](site-config.md)，默认在 [TodoMVC demo](https://demo.playwright.dev/todomvc/#/) 执行。示例使用 JJSTD-12345 演示编辑与取消，JJSTD-12346 演示列表筛选，编号仅用于演示。
+两个阶段共用[站点配置](site-config.md)，默认使用 `development`，在 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 执行。示例使用 JJSTD-12345 演示编辑与取消，JJSTD-12346 演示列表筛选，编号仅用于演示。
 
 ## 如何使用
 

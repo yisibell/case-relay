@@ -4,6 +4,10 @@ import { resolveTarget } from './config/test-target.ts'
 
 const { site, environment, baseURL } = resolveTarget()
 
+// 只在主进程打印，避免重复输出或干扰 JSON 报告。
+if (process.env.TEST_WORKER_INDEX === undefined)
+  console.error(`站点 ${site} · 环境 ${environment} · 入口 ${baseURL}`)
+
 const stage = process.env.TEST_STAGE
 if (stage && stage !== 'jira' && stage !== 'regression')
   throw new Error('TEST_STAGE 仅支持 jira 或 regression')
