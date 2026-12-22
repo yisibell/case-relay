@@ -6,3 +6,5 @@ node_modules/
 /playwright-report/
 /.case-runs/
 /test-results/
+
+.eslintcache
