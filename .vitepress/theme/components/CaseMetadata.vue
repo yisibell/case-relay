@@ -8,6 +8,7 @@ const props = defineProps<{
   lastUpdated?: number
   jiraId?: string
   jiraUrl?: string
+  compact?: boolean
 }>()
 const { lang, theme } = useData<DefaultTheme.Config>()
 const updatedAt = computed(() =>
@@ -24,7 +25,7 @@ const formattedUpdate = computed(() =>
 </script>
 
 <template>
-  <div class="case-metadata">
+  <div class="case-metadata" :class="{ compact }">
     <div v-if="tags.length" class="case-badges">
       <a
         v-for="tag in tags"
@@ -36,11 +37,21 @@ const formattedUpdate = computed(() =>
       </a>
     </div>
     <CaseJiraReference v-if="jiraId" :id="jiraId" :url="jiraUrl" />
-    <span v-if="createdAt"
+    <span
+      v-if="compact"
+      class="dates"
+      :title="formattedUpdate ? '最后更新 ' + formattedUpdate : undefined"
+    >
+      <template v-if="createdAt"
+        >创建于 <time :datetime="createdAt">{{ createdAt }}</time></template
+      >
+      <template v-else>{{ formattedUpdate }}</template>
+    </span>
+    <span v-else-if="createdAt"
       >创建于 <time :datetime="createdAt">{{ createdAt }}</time></span
     >
     <span v-else>日期未记录</span>
-    <span v-if="updatedAt">
+    <span v-if="updatedAt && !compact">
       {{ theme.lastUpdated?.text || '最后更新' }}
       <time :datetime="updatedAt.toISOString()">{{ formattedUpdate }}</time>
     </span>
@@ -77,5 +88,21 @@ const formattedUpdate = computed(() =>
   align-items: center;
   gap: 6px 8px;
   min-width: 0;
+}
+.compact {
+  font-size: 12px;
+  gap: 6px 12px;
+  .dates {
+    order: 1;
+    margin-left: auto;
+  }
+  a {
+    text-decoration: none;
+  }
+  @media (max-width: 639px) {
+    .dates {
+      margin-left: 0;
+    }
+  }
 }
 </style>

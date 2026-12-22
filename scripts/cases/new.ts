@@ -20,6 +20,7 @@ async function run() {
       import.meta.resolve('tsx'),
       fileURLToPath(new URL('./check.ts', import.meta.url)),
       '--new',
+      ...(env ? ['--env', env] : []),
       ...args,
     ],
     {

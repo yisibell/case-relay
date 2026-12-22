@@ -1,0 +1,58 @@
+name: Clean test reports
+
+on:
+  schedule:
+    - cron: "0 19 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 只预览待清理的文件
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-reports
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm reports:clean --all ${{ inputs.dry_run && '--dry-run' || '' }}
+      - id: commit
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git ls-files --deleted -z -- docs/reports/env docs/public/playwright-reports docs/public/midscene-reports | git update-index --remove -z --stdin
+          git ls-files --modified -z -- 'docs/reports/env/*/batches/*.md' | git update-index --remove -z --stdin
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: prune old test reports'
+          git push origin HEAD:main
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: clean
+    if: needs.clean.outputs.revision != ''
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      revision: ${{ needs.clean.outputs.revision }}

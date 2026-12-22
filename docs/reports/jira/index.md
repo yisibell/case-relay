@@ -1,10 +1,11 @@
-<script setup lang="ts">
-import type { DefaultTheme } from 'vitepress'
-const { theme } = useData()
-const reports = computed(() => theme.value.sidebar['/reports/'].find((item: DefaultTheme.SidebarItem) => item.link === '/reports/jira/')?.items ?? [])
-</script>
+---
+sidebar: false
+aside: false
+prev: false
+next: false
+lastUpdated: false
+---
 
 # 需求验收报告
 
-<DocumentList v-if="reports.length" :items="reports" />
-<p v-else>暂无报告。</p>
+<ReportList section="jira" />

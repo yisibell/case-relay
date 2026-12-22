@@ -10,6 +10,9 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import minimist from 'minimist'
 import { resolveTarget } from '../../config/test-target.ts'
 
+import { markdown, readFrontmatter } from '../frontmatter.ts'
+import { readCaseFrontmatter } from '../../.vitepress/shared/case-frontmatter.ts'
+
 const root = process.cwd()
 const casesDir = join(root, 'docs/cases')
 const directoryFormat =
@@ -59,13 +62,13 @@ function checkCases(target?: string) {
 
     if (number > maxId) maxId = number
 
-    const source = readFileSync(file, 'utf8')
-    const body = source.startsWith('---')
-      ? source.replace(/^---[ \t]*\r?\n[\s\S]*?^---[ \t]*(?:\r?\n|$)/m, '')
-      : source
-    const heading = body.match(/^# +([^\s]+) +\S/m)?.[1]
-    if (heading !== id) {
-      errors.push(`${path}：一级标题应以 ${id} 和空格开头。`)
+    try {
+      readCaseFrontmatter(readFrontmatter(readFileSync(file, 'utf8')), [
+        ...folder.split('/'),
+        id,
+      ])
+    } catch (error) {
+      errors.push(path + '：' + String(error))
     }
   }
 
@@ -73,8 +76,14 @@ function checkCases(target?: string) {
   return { errors, nextId, count: entries.length }
 }
 
-function createCase(directory: string, title: string) {
-  const { environment } = resolveTarget()
+function createCase(
+  directory: string,
+  title: string,
+  restrictEnvironment: boolean,
+) {
+  const environment = restrictEnvironment
+    ? resolveTarget().environment
+    : undefined
   const folder = join(casesDir, directory)
   mkdirSync(folder, { recursive: true })
   const lock = join(folder, '.case-id-lock')
@@ -101,25 +110,44 @@ function createCase(directory: string, title: string) {
     const file = join(folder, `${nextId}.md`)
     writeFileSync(
       file,
-      `---
-category: ${stage === 'regression' ? category : 'tasks'}
-createdAt: '${createdAt}'
----
+      markdown(
+        {
+          title,
+          category: stage === 'regression' ? category : 'tasks',
+          tags: [],
+          createdAt,
+          summary: '',
+          ...(environment ? { environments: [environment] } : {}),
+        },
+        `## 测试目标
 
-# ${nextId} ${title}
+待填写：说明要验证的业务行为。
 
-- 适用环境：${environment}
-- 前置条件：待填写
-- 测试数据：待填写
-- 操作步骤：
-  1. 待填写
-- 预期结果：
-  1. 待填写
+## 前置条件
 
-## 待确认事项
+待填写：说明起始页面、权限和数据状态。
 
-- 补全执行条件、步骤和预期结果。
+## 测试数据
+
+- 数据名称：待填写
+
+## 操作步骤
+
+1. 待填写：说明操作对象、输入值和动作。
+
+## 预期结果
+
+1. 待填写：写出对应步骤可核对的结果。
+
+## 取证要点
+
+待填写：标明取证步骤及需要保留的关键状态。
+
+## 数据清理
+
+待填写：说明如何清理本次测试数据或恢复初始状态。
 `,
+      ),
       { flag: 'wx' },
     )
     console.log(`已创建 ${relative(root, file)}`)
@@ -131,7 +159,7 @@ createdAt: '${createdAt}'
 function run() {
   const args = minimist(process.argv.slice(2), {
     boolean: 'new',
-    string: '_',
+    string: ['_', 'env'],
   })
   const [directory, title] = args._
 
@@ -150,14 +178,14 @@ function run() {
   }
 
   if (args.new && typeof directory === 'string' && typeof title === 'string') {
-    createCase(directory, title.trim())
+    createCase(directory, title.trim(), args.env !== undefined)
   } else {
     const { errors, count } = checkCases()
     if (errors.length) {
       console.error(errors.join('\n'))
       process.exitCode = 1
     } else {
-      console.log(`已检查 ${count} 条用例，路径和编号校验通过。`)
+      console.log(`已检查 ${count} 条用例，路径、编号和 Frontmatter 校验通过。`)
     }
   }
 }

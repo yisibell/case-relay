@@ -8,6 +8,7 @@ CaseRelay 是一个基于 TypeScript 的端到端测试模板。团队可以在�
 
 ## 特性
 
+- **Markdown 用例与报告** — [用例](docs/guide/test-case-format.md)和[报告](docs/guide/report-format.md)使用 YAML Frontmatter 定义结构化字段，VitePress 原生渲染正文。
 - **路径即标识** — 用例相对路径去掉 `.md` 即为 `caseKey`，例如 `regression/tasks/workflow/CASE-0028`。短编号只需在同一目录内唯一。
 - **按阶段组织** — `jira/<Jira ID>/` 存放需求验收用例，`regression/<功能>/<子功能>/` 存放稳定回归用例。两个阶段共享标签、分类、归档和搜索。
 - **批量验收** — Agent 通过 Ego Lite 执行 Markdown 用例，支持按阶段、标签、分类或多个编号筛选，自动分批、记录进度、断点续跑并生成汇总。
@@ -89,15 +90,16 @@ pnpm cases:run plan --stage regression
 | 命令 | 用途 |
 | --- | --- |
 | `pnpm cases:new regression/tasks/edit "修改待办标题"` | 在指定目录分配编号并创建 Markdown 用例 |
-| `pnpm cases:check` | 校验用例目录、文件名与编号 |
+| `pnpm cases:check` | 校验用例目录、编号和 Frontmatter |
 | `pnpm cases:run <子命令>` | 预览计划、创建批次、登记结果或恢复进度 |
 | `pnpm test:unit` | 递归运行 `tests/unit/` 下所有 `*.test.ts` 单元测试 |
 | `pnpm test:e2e` | 运行 Playwright 端到端测试 |
-| `pnpm reports:midscene <evidence.json>` | 将步骤记录和截图导出为 HTML 回放 |
+| `pnpm reports:midscene <报告.md 或 evidence.json>` | 将步骤记录和截图导出为 HTML 回放 |
 | `pnpm reports:playwright` | 将最近一次 Playwright 结果归档到文档站 |
+| `pnpm reports:clean [--env ft \| --all] [--dry-run]` | 按环境清理超限报告和关联附件，支持只预览 |
 | `pnpm docs:dev [--env ft]` | 启动 VitePress 开发服务器 |
 | `pnpm docs:typecheck` | 使用 vue-tsc 检查类型 |
-| `pnpm docs:build [--env ft]` | 校验用例并按指定环境构建静态站点 |
+| `pnpm docs:build [--env ft]` | 校验用例、清理当前环境的超限报告并构建静态站点 |
 | `pnpm docs:build:dev`、`:ft`、`:pre`、`:prod` | 分别按开发、测试、预发布和正式环境构建文档站 |
 | `pnpm docs:preview [--env ft]` | 使用与构建相同的环境预览静态产物 |
 | `pnpm lint` | 运行 ESLint，警告也会导致检查失败 |
@@ -109,12 +111,34 @@ pnpm cases:run plan --stage regression
 
 | 内容 | 保存位置 |
 | --- | --- |
-| 单条用例与截图 | `docs/reports/<环境>/<阶段>/...` |
-| 批量汇总 | `docs/reports/<环境>/batches/` |
+| 单条用例与截图 | `docs/reports/env/<环境>/<阶段>/...` |
+| 批量汇总 | `docs/reports/env/<环境>/batches/` |
 | Playwright HTML | `docs/public/playwright-reports/<环境>/<运行编号>/` |
 | Midscene 回放 | `docs/public/midscene-reports/<环境>/<标识>.html` |
 
-例如用 `pnpm test:e2e:ft` 执行后，先用 `pnpm reports:playwright` 导出，再用 `pnpm docs:build:ft` 和 `pnpm docs:preview --env ft` 查看。Midscene 导出读取证据 JSON 的 `environment` 字段。
+例如用 `pnpm test:e2e:ft` 执行后，先用 `pnpm reports:playwright` 导出，再用 `pnpm docs:build:ft` 和 `pnpm docs:preview --env ft` 查看。Midscene 可直接读取验收报告的 `steps` 和 `environment`，也支持已有证据 JSON。
+
+### 报告清理
+
+在 [default.json](config/env/default.json) 中设置 `reports.maxReports`，值为正整数。清理时按环境和完整 `caseKey` 分组，按执行时间从新到旧保留最近 N 份报告，不设保留天数。
+
+| 环境 | 每条用例保留份数 |
+| --- | ---: |
+| development | 5 |
+| ft、pre、production | 10 |
+
+```sh
+pnpm reports:clean --env ft --dry-run
+pnpm reports:clean --env ft
+pnpm reports:clean --all --dry-run
+pnpm reports:clean --all
+```
+
+**本地执行 `docs:build` 及其环境快捷命令会在构建前直接删除工作区中超出数量限制的报告和关联附件。** 建议先用相同环境的 `--dry-run` 查看清单。未指定环境时沿用 `NODE_ENV`，默认 `development`。`docs:dev` 和 `docs:preview` 不清理文件。
+
+已完成批次中的超限明细会在汇总中标为「已清理」，全部明细清理完后移除汇总。未完成的批次、格式异常的记录和仍被其他文档直接引用的报告受保护，实际份数可能超过上限。清理会检查报告对应的截图目录、Midscene 回放和 Playwright 运行目录。仍被引用的共享附件会保留。删除文件不会缩减 Git 历史。
+
+[Clean test reports](.github/workflows/clean-reports.yml) 每周一北京时间 03:00 在 `main` 清理所有已配置环境。在 Actions 手动运行时默认只预览，取消勾选 `dry_run` 才执行删除。有文件删除时，工作流将变更提交到 `main` 并调用 Pages 工作流发布该提交。仓库需允许 Actions 写入 `main`，分支保护规则仍然生效。
 
 ## 部署
 

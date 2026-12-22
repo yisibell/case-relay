@@ -7,7 +7,17 @@ const [resolveElementPlus] = ElementPlusResolver({
 })
 
 const componentEntries: Record<string, string> = {
+  ElAlert: 'alert',
+  ElBreadcrumb: 'breadcrumb',
+  ElBreadcrumbItem: 'breadcrumb',
   ElButton: 'button',
+  ElDescriptions: 'descriptions',
+  ElDescriptionsItem: 'descriptions',
+  ElImage: 'image',
+  ElTable: 'table',
+  ElTableColumn: 'table',
+  ElImageViewer: 'image-viewer',
+  ElCard: 'card',
   ElEmpty: 'empty',
   ElInput: 'input',
   ElOption: 'select',

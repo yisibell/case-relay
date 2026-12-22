@@ -1,3 +1,5 @@
+import { readReport } from '../../.vitepress/shared/report-detail.ts'
+import { markdown, readFrontmatter } from '../frontmatter.ts'
 import { randomUUID } from 'node:crypto'
 import {
   existsSync,
@@ -36,7 +38,7 @@ function save(path: string, content: string) {
 }
 
 function reportPath(run: Run, key: string) {
-  return `docs/reports/${run.target.environment}/${key}_${run.id}.md`
+  return `docs/reports/env/${run.target.environment}/${key}_${run.id}.md`
 }
 
 function counts(items: Run['items']) {
@@ -53,25 +55,18 @@ function progress(run: Run) {
     site: run.target.site,
     environment: run.target.environment,
     total: run.items.length,
+    skipped: run.skipped ?? [],
     completed: run.items.length - totals.remaining,
     ...totals,
     batch: next?.batch ?? null,
     batches: run.items.at(-1)!.batch,
-    summary: `docs/reports/${run.target.environment}/batches/${run.id}.md`,
+    summary: `docs/reports/env/${run.target.environment}/batches/${run.id}.md`,
   }
 }
 
 function summary(run: Run) {
   const p = progress(run)
   const lines = [
-    '# 批量验收 · ' + run.id,
-    '',
-    '- 站点：' + p.site,
-    '- 环境：' + p.environment,
-    '- 执行时间：' + run.startedAt,
-    `- 进度：${p.completed} / ${p.total}，${p.batch ? '当前第 ' + p.batch + ' 批' : '全部处理完毕'}`,
-    `- 汇总：PASS ${p.PASS} · FAIL ${p.FAIL} · BLOCKED ${p.BLOCKED} · 待执行 ${p.remaining}`,
-    '',
     '| 批次 | 总数 | PASS | FAIL | BLOCKED | 待执行 |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ]
@@ -103,41 +98,48 @@ function summary(run: Run) {
       ? '[查看报告](../' + item.key + '_' + run.id + '.md)'
       : '—'
     lines.push(
-      `| ${item.batch} | [${item.key}](../../../cases/${item.key}.md) | ${item.result ?? '待执行'} | ${link} |`,
+      `| ${item.batch} | [${item.key}](../../../../cases/${item.key}.md) | ${item.result ?? '待执行'} | ${link} |`,
     )
   }
-  return lines.join('\n') + '\n'
+  return markdown(
+    {
+      title: '批量验收 · ' + run.id,
+      batchId: run.id,
+      site: p.site,
+      environment: p.environment,
+      executedAt: run.startedAt,
+      completed: p.completed,
+      total: p.total,
+      batch: p.batch,
+      ...counts(run.items),
+    },
+    lines.join('\n') + '\n',
+  )
 }
 
 function readResult(run: Run, key: string, path: string): Result {
-  const text = readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
-  const [header, ...sections] = text.split(/^## +/m)
-  const id = key.split('/').at(-1)!
-  const field = (name: string) =>
-    header
-      .match(new RegExp('^- ' + name + '[：:][ \\t]*(.+)$', 'm'))?.[1]
-      .replaceAll('`', '')
-      .trim()
+  const fields = readFrontmatter(readFileSync(path, 'utf8'))
+  const m = readReport(fields, key + '_' + run.id + '.md')
   if (
-    field('站点') !== run.target.site ||
-    field('环境') !== run.target.environment ||
-    field('测试阶段') !== key.split('/')[0] ||
-    !field('执行时间') ||
-    sections.length !== 1 ||
-    sections[0].split(/\s/)[0] !== id
+    m.site !== run.target.site ||
+    m.environment !== run.target.environment ||
+    m.caseKey !== key ||
+    fields.batchId !== run.id ||
+    [m.actualResult, m.evidence].some((v) => typeof v !== 'string' || !v.trim())
   )
     throw new Error(
-      '请核对报告中的站点、环境、阶段、执行时间和唯一用例标题：' + path,
+      '请核对报告 Frontmatter 的标题、工具、站点、环境、用例、批次、时间、实际结果和证据：' +
+        path,
     )
-  const states = sections[0].match(/^- 状态[：:].*$/gm) ?? []
-  const result = states[0]?.match(/^- 状态[：:]\s*(PASS|FAIL|BLOCKED)\s*$/)?.[1]
-  if (
-    states.length !== 1 ||
-    (result !== 'PASS' && result !== 'FAIL' && result !== 'BLOCKED') ||
-    !/^- 实际结果[：:][ \t]*\S/m.test(sections[0]) ||
-    !/^- 证据[：:][ \t]*\S/m.test(sections[0])
-  )
-    throw new Error('请补全唯一状态、实际结果和证据或取证失败原因：' + path)
+  if (!m.steps.length)
+    throw new Error('验收报告必须包含实际执行或阻塞的步骤：' + path)
+  for (const { screenshot } of m.steps) {
+    if (screenshot && !existsSync(join(dirname(path), screenshot)))
+      throw new Error('未找到步骤截图：' + screenshot)
+  }
+  const result = m.status
+  if (result !== 'PASS' && result !== 'FAIL' && result !== 'BLOCKED')
+    throw new Error('无效的报告状态：' + path)
   return result
 }
 
@@ -154,7 +156,8 @@ export async function runCommand(
   const [action, ...params] = args
   const dir = join(root, '.case-runs')
   if (action === 'plan' || action === 'start') {
-    const selection = { target: await getTarget(), ...plan(root, params) }
+    const target = await getTarget()
+    const selection = { target, ...plan(root, params, target.environment) }
     if (action === 'plan') return selection
     const startedAt = new Date().toISOString()
     const id =
@@ -179,7 +182,8 @@ export async function runCommand(
   }
   function show(run: Run) {
     const p = progress(run)
-    save(join(root, p.summary), summary(run))
+    if (p.remaining || action === 'record')
+      save(join(root, p.summary), summary(run))
     return {
       ...p,
       baseURL: run.target.baseURL,

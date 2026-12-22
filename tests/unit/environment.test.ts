@@ -1,3 +1,4 @@
+import { readFrontmatter } from '../../scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -23,7 +24,7 @@ function fixture(t: TestContext) {
   mkdirSync(cases, { recursive: true })
   writeFileSync(
     join(cases, 'CASE-0001.md'),
-    '---\ncategory: tasks\ntags: [TodoMVC]\n---\n# CASE-0001 编辑\n',
+    '---\ntitle: 编辑\ncategory: tasks\ntags: [TodoMVC]\n---\n',
   )
   function run(args: string[], nodeEnv = '') {
     return spawnSync(
@@ -57,8 +58,35 @@ test('新建用例入口保留标题和目录，并将指定环境写入 Markdow
   )
   assert.equal(result.status, 0, result.stderr)
   const file = readFileSync(join(cases, 'CASE-0002.md'), 'utf8')
-  assert.match(file, /# CASE-0002 编辑 Todo 标题/)
-  assert.match(file, /适用环境：ft/)
+  assert.equal(readFrontmatter(file).title, '编辑 Todo 标题')
+  assert.equal(readFrontmatter(file).summary, '')
+  assert.deepEqual(
+    [...file.matchAll(/^## (.+)$/gm)].map((match) => match[1]),
+    [
+      '测试目标',
+      '前置条件',
+      '测试数据',
+      '操作步骤',
+      '预期结果',
+      '取证要点',
+      '数据清理',
+    ],
+  )
+  assert.match(file, /## 操作步骤\n\n1\. /)
+  assert.match(file, /## 预期结果\n\n1\. /)
+  assert.deepEqual(readFrontmatter(file).environments, ['ft'])
+})
+
+test('新建用例默认适用全部环境，不继承 NODE_ENV 限制', (t) => {
+  const { run, cases } = fixture(t)
+  const result = run(['cases/new.ts', 'regression/tasks/edit', '编辑'], 'pre')
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(
+    !(
+      'environments' in
+      readFrontmatter(readFileSync(join(cases, 'CASE-0002.md'), 'utf8'))
+    ),
+  )
 })
 
 test('子进程按 --env、NODE_ENV、development 的优先级加载并合并环境配置', (t) => {
@@ -117,14 +145,14 @@ test('新增环境文件即可使用，重复标签及分隔符后的参数原�
   ])
   assert.equal(result.status, 0, result.stderr)
   const text = readFileSync(join(cases, 'CASE-0002.md'), 'utf8')
-  assert.match(text, /# CASE-0002 --env=literal title/)
-  assert.match(text, /适用环境：qa-blue/)
+  assert.equal(readFrontmatter(text).title, '--env=literal title')
+  assert.deepEqual(readFrontmatter(text).environments, ['qa-blue'])
 })
 
 test('Playwright 启动时输出一次站点、环境和入口', (t) => {
   const { run } = fixture(t)
   const result = run([
-    'e2e/test-e2e.ts',
+    'tests/e2e.ts',
     '--env',
     'ft',
     '--list',

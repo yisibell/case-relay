@@ -3,6 +3,11 @@ import { ElMessage } from 'element-plus/es/components/message/index.mjs'
 import 'element-plus/es/components/message/style/index'
 
 const props = defineProps<{ caseKey: string; compact?: boolean }>()
+// 静态页面没有弹层容器，挂载后再把提示移到卡片外。
+const mounted = ref(false)
+onMounted(() => {
+  mounted.value = true
+})
 
 async function copyCaseKey() {
   try {
@@ -17,6 +22,7 @@ async function copyCaseKey() {
 
 <template>
   <ElTooltip
+    :teleported="mounted"
     :content="caseKey"
     placement="top"
     :show-after="150"

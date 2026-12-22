@@ -1,12 +1,18 @@
-export function readReportExecutionTime(header: string, slug: string) {
-  const recorded = header.match(/^- 执行时间[：:][ \t]*([^\r\n]+)/m)?.[1].trim()
-  if (recorded) return recorded
-
-  const timestamp = slug.match(
-    /(?:^|_)(\d{4})-?(\d{2})-?(\d{2})[-_](\d{2})(\d{2})(\d{2})(?=$|[-_])/,
+const dateTime = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+export function formatTime(value?: string) {
+  if (
+    !value ||
+    !Number.isFinite(Date.parse(value)) ||
+    !/(Z|[+-]\d\d:?\d\d)$/i.test(value)
   )
-  if (!timestamp) return
-
-  const [, year, month, day, hours, minutes, seconds] = timestamp
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+    return value
+  return dateTime.format(new Date(value))
 }

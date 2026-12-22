@@ -1,61 +1,48 @@
 # 验收报告格式
 
-报告保存为 `docs/reports/<环境>/<用例相对父目录>/<标识>_<YYYY-MM-DD>_<HHmmss>.md`。相对父目录与 docs/cases/ 下的路径完全一致，包含 jira/<Jira编号> 或 regression/<业务功能>/<子功能>。不同目录分开出报告，每条用例使用以短编号开头的二级标题。文件名使用执行时间。同一用例在不同环境执行时分别生成报告，使用同一用例编号和父目录。使用本轮配置的 site 和所选环境，正文写明测试阶段、站点、环境、实际访问地址、执行时间和时区。对使用的非敏感测试数据，记录实际值或阻塞原因，并保留指向用例文件和证据的相对链接。
+每条用例写入当前任务 `pending[0].report` 指定的路径。`caseKey` 使用 `pending[0].key`，`batchId` 使用本轮 `id`。站点、环境必须与运行信息一致。`executedAt` 用带时区的 ISO 8601 时间，`tool` 填实际工具，`status` 只填 PASS、FAIL 或 BLOCKED。`actualResult` 和 `evidence` 均为非空文本摘要，缺少证据时说明原因。失败或阻塞用 `failureReason` 概述原因。有可靠计时数据时可填写 `duration`（毫秒）。字符串包含冒号、井号等符号时使用 YAML 引号。
 
-批量任务每条用例独立保存，使用进度工具返回的 report 路径，文件名含运行编号。正文沿用下方模板。头部必须逐行填写测试阶段（jira 或 regression）、站点（配置中的 site）、环境、执行时间。只保留一个以用例短编号开头的二级标题，状态只填 PASS、FAIL 或 BLOCKED。必须填写实际结果和证据，取证失败时写明具体原因。工具按运行编号维护 `docs/reports/<环境>/batches/<运行编号>.md`，无需手动统计。汇总页公开前检查报告内容及附件。
+按执行顺序写入非空 `steps` 数组。逐项填写非空的 `action`、`expected`、`actual`、`status`，状态限 PASS、FAIL、BLOCKED。预期来自用例，实际结果来自本次观察。只记录实际执行或遇阻的步骤。前置条件不足时记录检查动作、预期条件、实际限制及 BLOCKED。不得推测后续结果。有 FAIL 时总结论为 FAIL，否则存在 BLOCKED 时为 BLOCKED。只有全部断言已验证且通过时才可标为 PASS。
+
+正文可补充复现入口、快照及脱敏数据。页面从 Frontmatter 自动展示标题和关联用例。运行工具维护 `docs/reports/env/<环境>/batches/<运行编号>.md`，发布前检查内容和附件。
 
 ## 取证要求
 
 - 对每条用例记录断言、实际值和对应证据。对决定结果的关键信息，保存执行当时的截图或可定位到控件与字段的页面快照摘录。一次采集可以覆盖多条断言。新增待办时，证据应显示标题、复选框状态和剩余计数，初始为空等关键前置状态也在当时记录。
-- 截图使用报告目录下的 `assets/<报告文件名去掉扩展名>/<用例编号>-<观察点>.png` 等路径，在 Markdown 报告中用相对图片引用，并注明采集步骤。快照可把相关字段或错误提示摘录到报告，保留实际文字。归档前移除凭据、会话标识和个人信息。
+- 截图使用报告目录下的 `assets/<报告文件名去掉扩展名>/<用例编号>-<观察点>.png` 等路径，在对应步骤的 `screenshot` 写入相对路径，形式为 `./assets/<报告文件名去掉扩展名>/01.png`。仅引用真实存在的 PNG 或 JPEG，使用简单文件名。没有截图时省略该字段。快照可把相关字段或错误提示摘录到报告，保留实际文字。归档前移除凭据、会话标识和个人信息。
 - 页面 URL 放在「复现入口」。截图或快照未能保存时，注明原因，保留确实看到的字段和值。无法观察关键断言时记为 `BLOCKED`。后续重跑另存报告，使用重跑时实际采集的证据。
 
 ## 报告示例
 
 ```markdown
-# 验收报告
+---
+title: 添加一条待办
+caseKey: regression/tasks/create/CASE-0014
+batchId: '2026-12-20_171130_123abcde'
+site: todomvc
+environment: development
+executedAt: '2026-12-20T17:11:30+08:00'
+tool: Ego Lite
+status: BLOCKED
+actualResult: 页面未出现新增输入框，无法验证添加操作。
+evidence: 页面快照中仅有加载提示，浏览器断开后未能保存截图。
+failureReason: 页面加载超时
+steps:
+  - action: 打开 TodoMVC 首页并等待加载
+    expected: 新增输入框可见且可交互
+    actual: 页面持续显示加载提示，未出现输入框
+    status: BLOCKED
+---
 
-- 测试阶段：regression
-- 站点：todomvc
-- 环境：development
-- 实际访问地址：<当前环境 URL>
-- 用例文件：[CASE-0014.md](../../../../../cases/regression/tasks/create/CASE-0014.md)
-- 执行时间：<时间及所在时区>
-- 汇总：PASS 0 · FAIL 0 · BLOCKED 1
+## 复现入口
 
-## CASE-0014 添加一条待办
+打开 https://demo.playwright.dev/todomvc/#/ 后等待输入框出现。
 
-- Jira 需求：待补充
-- PRD：待补充
-- 状态：BLOCKED
-- 执行步骤：打开 TodoMVC 首页。
-- 预期结果：输入任务并按 Enter 后，任务出现在待办列表。
-- 实际结果：目标页面连接超时，未能观察待办列表。
-- 证据：打开首页时浏览器返回 NET::ERR_TIMED_OUT，未进入业务页面。
-- 复现入口：<本次使用的首页 URL>
+## 恢复条件
+
+确认页面可访问后，在独立会话中重新验证新增和剩余计数。
 ```
-
-对每条选中的用例输出一节，保持与用例文件一致的编号。
 
 ## Midscene 回放
 
-环境目录和 evidence.json 的 environment 字段必须使用进度工具返回的本轮环境名。每轮验收有可用截图时，默认导出 HTML 回放。在本轮报告的截图目录写入 `evidence.json`。按采集顺序列出有截图的步骤，在 `content` 记录实际采集时间、观察和相关断言结果。只导出适合发布的当次截图，缺少截图的观察留在 Markdown。无可用截图或导出失败时，在 Markdown 报告记录原因。
-
-```json
-{
-  "environment": "development",
-  "id": "todomvc-development-CASE-0014_2026-12-20_171130",
-  "title": "CASE-0014 添加一条待办 · TodoMVC development",
-  "steps": [
-    {
-      "title": "确认初始状态",
-      "content": "截图时输入框可见，待办列表为空。",
-      "screenshot": "before.png"
-    }
-  ]
-}
-```
-
-`id` 使用本轮的唯一标识，由字母、数字、短横线和下划线组成。截图路径相对于 JSON 文件，支持 PNG 和 JPEG。在仓库根目录运行 `pnpm reports:midscene <证据 JSON 文件>`。导出结果是 `docs/public/midscene-reports/<环境>/<id>.html`，随站点发布。已有同名报告时保留其内容。
-
-在 Markdown 报告加入 `<a :href="withBase('/midscene-reports/<环境>/<id>.html')">查看 Midscene 步骤回放</a>`，替换其中的 `<环境>` 和 `<id>`。
+有已脱敏的截图时，在仓库根目录运行 `pnpm reports:midscene <报告.md>`。工具按 `steps` 顺序读取截图和对应的操作、预期、实际结果及状态，无需另写证据 JSON。导出成功后，将终端输出的 `replayUrl` 写入本报告 Frontmatter，再执行 record。默认保留已有同名回放。无截图或导出失败时记录原因，不伪造路径或改变验收结论。

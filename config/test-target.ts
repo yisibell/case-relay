@@ -9,8 +9,8 @@ export function validName(value: unknown): value is string {
   )
 }
 
-export function validateEnvironment(environment: string) {
-  const environments = readdirSync(config.util.getEnv('NODE_CONFIG_DIR'), {
+export function listEnvironments() {
+  return readdirSync(config.util.getEnv('NODE_CONFIG_DIR'), {
     withFileTypes: true,
   })
     .filter((file) => file.isFile() && file.name.endsWith('.json'))
@@ -20,6 +20,10 @@ export function validateEnvironment(environment: string) {
         validName(name) &&
         !/^(default|local(?:-.*)?|custom-environment-variables)$/.test(name),
     )
+}
+
+export function validateEnvironment(environment: string) {
+  const environments = listEnvironments()
   if (!environments.includes(environment))
     throw new Error(
       `未配置环境「${environment}」，可选值为 ${environments.join('、')}`,

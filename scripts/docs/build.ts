@@ -18,6 +18,10 @@ async function run() {
   const environment = env ?? config.util.getEnv('NODE_ENV')
   validateEnvironment(environment)
 
+  await execa('tsx', ['scripts/reports/clean.ts', '--env', environment], {
+    stdio: 'inherit',
+  })
+
   // VitePress 构建时会设置 NODE_ENV=production，单独指定 node-config 的环境。
   const result = await execa('vitepress', ['build', ...args], {
     env: { NODE_CONFIG_ENV: environment },

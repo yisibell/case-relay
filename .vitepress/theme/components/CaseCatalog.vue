@@ -9,9 +9,22 @@ const props = defineProps<{
   mode: 'all' | 'tags' | 'categories' | 'archive'
   stage?: 'jira' | 'regression'
 }>()
-const cases = data.cases.filter(
+const stageCases = data.cases.filter(
   (item) => !props.stage || item.stage === props.stage,
 )
+// 在分页前把相同需求或功能的用例排在一起，组内保持原有排序。
+function groupByDirectory(items: typeof stageCases) {
+  const groups = new Map<string, typeof stageCases>()
+  for (const item of items) {
+    const key = item.caseKey.split('/').slice(1, -1).join('/')
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key)!.push(item)
+  }
+  return groups
+}
+const cases = props.stage
+  ? [...groupByDirectory(stageCases).values()].flat()
+  : stageCases
 const pageSize = 10
 const query = ref<Query>({
   stage: [],
@@ -43,7 +56,12 @@ const matching = computed(() => {
   return cases.filter(
     (item) =>
       (!query.value.stage.length || query.value.stage.includes(item.stage)) &&
-      (!jiraId || item.jiraId?.includes(jiraId)) &&
+      (!jiraId ||
+        item.jiraId?.includes(jiraId) ||
+        (props.stage &&
+          [item.title, item.caseKey].some((value) =>
+            value.toUpperCase().includes(jiraId),
+          ))) &&
       (!query.value.category.length ||
         query.value.category.includes(item.category)) &&
       (!query.value.tag.length ||
@@ -138,7 +156,7 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
     <div
       v-if="mode === 'all'"
       class="case-filters"
-      :class="{ 'all-stages': !stage }"
+      :class="{ 'all-stages': !stage, 'stage-filters': stage }"
     >
       <ElSelect
         v-if="!stage"
@@ -191,8 +209,8 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
       <ElInput
         :model-value="query.jiraId"
         clearable
-        placeholder="搜索 Jira 编号"
-        aria-label="搜索 Jira 编号"
+        :placeholder="stage ? '搜索标题、用例或 Jira 编号' : '搜索 Jira 编号'"
+        :aria-label="stage ? '搜索标题、用例或 Jira 编号' : '搜索 Jira 编号'"
         @update:model-value="
           updateQuery({ ...query, jiraId: $event, page: 1 }, true)
         "
@@ -220,16 +238,32 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
       >
     </div>
 
-    <p class="case-count" aria-live="polite">{{ matching.length }} 条用例</p>
+    <div v-if="stage" class="stage-count">
+      <span aria-live="polite">{{ matching.length }} 条用例</span>
+      <ElButton
+        v-if="query.category.length || query.tag.length || query.jiraId"
+        link
+        type="primary"
+        @click="
+          updateQuery({ stage: [], category: [], tag: [], jiraId: '', page: 1 })
+        "
+        >清空筛选</ElButton
+      >
+      <a :href="withBase('/reports/' + stage + '/')"
+        >{{ stage === 'jira' ? '需求验收报告' : '稳定回归报告' }} →</a
+      >
+    </div>
+    <p v-else class="case-count" aria-live="polite">
+      {{ matching.length }} 条用例
+    </p>
     <CaseArchive v-if="mode === 'archive'" :items="pageItems" />
+    <CaseStageList
+      v-else-if="stage && pageItems.length"
+      :sections="groupByDirectory(pageItems)"
+    />
     <ul v-else-if="pageItems.length" class="case-items">
       <li v-for="item in pageItems" :key="item.caseKey" class="case-item">
-        <small v-if="!stage">{{
-          item.stage === 'jira' ? '需求验收' : '稳定回归'
-        }}</small>
-        <small v-else-if="item.stage === 'regression'">{{
-          item.caseKey.split('/').slice(1, -1).join(' / ')
-        }}</small>
+        <small>{{ item.stage === 'jira' ? '需求验收' : '稳定回归' }}</small>
         <div class="case-heading">
           <h2>
             <a :href="withBase(item.url)">{{ item.title }}</a>
@@ -303,6 +337,31 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.case-filters.stage-filters {
+  grid-template-columns: 1fr 1fr 1.5fr;
+  gap: 12px;
+  @media (max-width: 639px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .el-input {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.stage-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  a {
+    margin-left: auto;
+    color: var(--vp-c-brand-1);
+    text-decoration: none;
+  }
 }
 
 .case-filters :deep(.el-select) {
@@ -411,17 +470,6 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 }
 
 .case-pagination {
-  justify-content: center;
   margin: 20px 0 0;
-}
-
-.case-pagination :deep(.el-pager) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.case-pagination :deep(.el-pager li + li) {
-  margin-top: 0;
 }
 </style>

@@ -1,4 +1,7 @@
 {
+  "reports": {
+    "maxReports": 10
+  },
   "site": "todomvc",
   "docs": {
     "title": "CaseRelay",

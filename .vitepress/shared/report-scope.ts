@@ -1,11 +1,13 @@
-import { cp } from 'node:fs/promises'
+import { readFrontmatter } from '../../scripts/frontmatter.ts'
+import { readReport } from './report-detail.ts'
+import { cp, readFile, realpath } from 'node:fs/promises'
 import { join, posix, relative, sep } from 'node:path'
 import config from '../../config/environment.ts'
 import { validateEnvironment } from '../../config/test-target.ts'
 
 export const reportEnvironment: string = config.util.getEnv('NODE_CONFIG_ENV')
 validateEnvironment(reportEnvironment)
-export const reportRoute = `/reports/${reportEnvironment}/`
+export const reportRoute = `/reports/env/${reportEnvironment}/`
 
 const archives = new Set(['playwright-reports', 'midscene-reports'])
 
@@ -39,7 +41,7 @@ export function allowReportRequest(
     !scope ||
     scope === 'index.html' ||
     scope === 'index.md' ||
-    scope === environment
+    (scope === 'env' && rest[0] === environment)
   )
     return true
   return (
@@ -49,7 +51,11 @@ export function allowReportRequest(
 }
 
 // Vite 默认复制整个 public 目录。仅发布共享资源和本环境的原始报告。
-export async function copyPublicAssets(srcDir: string, outDir: string) {
+export async function copyPublicAssets(
+  srcDir: string,
+  outDir: string,
+  pages: string[] = [],
+) {
   const root = join(srcDir, 'public')
   await cp(root, outDir, {
     recursive: true,
@@ -60,4 +66,27 @@ export async function copyPublicAssets(srcDir: string, outDir: string) {
       )
     },
   })
+
+  // Frontmatter 的截图不会进入 Markdown 资源管线，只发布当前环境实际引用的图片。
+  const prefix = reportRoute.slice(1)
+  for (const page of pages) {
+    if (
+      !page.startsWith(prefix) ||
+      !page.endsWith('.md') ||
+      page.startsWith(prefix + 'batches/')
+    )
+      continue
+    const fields = readFrontmatter(await readFile(join(srcDir, page), 'utf8'))
+    if (!fields.steps) continue
+    const { steps } = readReport(fields, page.slice(prefix.length))
+    const images = new Set(steps.map((step) => step.screenshot))
+    for (const image of images) {
+      if (!image) continue
+      const file = posix.join(posix.dirname(page), image)
+      const source = join(srcDir, file)
+      if ((await realpath(source)) !== join(await realpath(srcDir), file))
+        throw new Error('不可发布链接截图：' + file)
+      await cp(source, join(outDir, file))
+    }
+  }
 }

@@ -1,0 +1,14 @@
+// 覆盖 VitePress 正文列表的缩进，保留 Element Plus 的按钮间距。
+.vp-doc .el-pagination {
+  justify-content: center;
+
+  .el-pager {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      margin-top: 0;
+    }
+  }
+}

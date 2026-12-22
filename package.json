@@ -34,16 +34,18 @@
     "cases:run": "tsx scripts/cases/run.ts",
     "cases:check": "tsx scripts/cases/check.ts",
     "cases:new": "tsx scripts/cases/new.ts",
-    "test:e2e": "tsx scripts/e2e/test-e2e.ts",
+    "test:e2e": "tsx scripts/tests/e2e.ts",
+    "test:unit": "tsx scripts/tests/unit.ts",
     "test:e2e:dev": "pnpm test:e2e --env development",
     "test:e2e:ft": "pnpm test:e2e --env ft",
     "test:e2e:pre": "pnpm test:e2e --env pre",
     "test:e2e:prod": "pnpm test:e2e --env production",
+    "reports:clean": "tsx scripts/reports/clean.ts",
     "reports:midscene": "tsx scripts/reports/midscene.ts",
     "reports:playwright": "tsx scripts/reports/playwright.ts",
     "lint": "eslint . --max-warnings=0",
     "format": "eslint . --fix --fix-type layout",
-    "test:unit": "tsx --test \"tests/unit/**/*.test.ts\""
+    "prepare": "husky"
   },
   "dependencies": {
     "config": "^5.0.1"
@@ -61,8 +63,10 @@
     "eslint-plugin-format": "^2.0.1",
     "eslint-plugin-vue": "^10",
     "execa": "^10.2.1",
+    "husky": "^9.1.7",
     "image-size": "^2.4.0",
     "jiti": "^2",
+    "lint-staged": "^17.7.1",
     "mermaid": "^13.0.0",
     "minimist": "^1.2.8",
     "sass": "^1.109.0",

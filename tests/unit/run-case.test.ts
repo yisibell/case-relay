@@ -1,3 +1,4 @@
+import { markdown } from '../../scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import {
   existsSync,
@@ -27,9 +28,7 @@ function fixture(t: TestContext) {
       'docs/cases/' + key + '.md',
       '---\ncategory: tasks\ntags: ' +
         tags +
-        '\n---\n# ' +
-        key.split('/').at(-1) +
-        ' 测试\n',
+        '\ntitle: 测试\nenvironments: [development]\n---\n## 自定义场景\n',
     )
   }
   add('jira/TODO-1/CASE-0001', '\n  - 编辑\n  - 冒烟')
@@ -40,7 +39,8 @@ function fixture(t: TestContext) {
 }
 test('选择器组合、完整路径去重与同号歧义', (t) => {
   const { root } = fixture(t)
-  const select = (...args: string[]) => plan(root, args).items.map((i) => i.key)
+  const select = (...args: string[]) =>
+    plan(root, args, 'development').items.map((i) => i.key)
   assert.equal(select('all').length, 4)
   assert.deepEqual(
     select('--stage', 'jira', '--tag', '编辑', '--category', 'tasks'),
@@ -67,6 +67,35 @@ test('选择器组合、完整路径去重与同号歧义', (t) => {
     assert.throws(() => select(...args))
   assert.equal(existsSync(join(root, '.case-runs')), false)
 })
+test('按环境跳过受限用例后再分批，指定不适用的用例时提示原因', async (t) => {
+  const { root, write } = fixture(t)
+  const key = 'jira/TODO-1/CASE-0001'
+  write('docs/cases/' + key + '.md', markdown({ title: '通用' }))
+  const other = 'jira/TODO-2/CASE-0001'
+  write(
+    'docs/cases/' + other + '.md',
+    markdown({ title: '仅限测试', environments: ['ft'] }),
+  )
+  const selection = plan(root, ['all', '--batch-size', '2'], 'development')
+  assert.deepEqual(selection.skipped, [other])
+  assert.deepEqual(
+    selection.items.map((i) => i.batch),
+    [1, 1, 2],
+  )
+  assert.throws(() => plan(root, [other], 'pre'), /不适用于环境 pre/)
+  assert.equal(plan(root, ['all'], 'qa-blue').items.length, 1)
+  const run = await runCommand(root, ['start', 'all'], async () => ({
+    site: 'example',
+    environment: 'ft',
+    baseURL: 'https://example.com/',
+  }))
+  assert.ok('pending' in run)
+  assert.deepEqual(
+    run.pending.map((i) => i.key),
+    [key, other],
+  )
+})
+
 test('批次切换、中断恢复、逐条校验和汇总', async (t) => {
   const { root, write, add } = fixture(t)
   const getTarget = async () => ({
@@ -81,10 +110,10 @@ test('批次切换、中断恢复、逐条校验和汇总', async (t) => {
   }
   const run = await cmd('start', 'all', '--batch-size', '2')
   const { id } = run
-  assert.equal(run.summary, `docs/reports/development/batches/${id}.md`)
+  assert.equal(run.summary, `docs/reports/env/development/batches/${id}.md`)
   assert.equal(
     run.pending[0].report,
-    `docs/reports/development/${run.pending[0].key}_${id}.md`,
+    `docs/reports/env/development/${run.pending[0].key}_${id}.md`,
   )
   assert.equal(run.batches, 2)
   assert.equal(run.pending.length, 2)
@@ -97,21 +126,50 @@ test('批次切换、中断恢复、逐条校验和汇总', async (t) => {
     assert.equal(current.completed, i)
     const { key, report } = current.pending[0]
     const record = () => cmd('record', id, key)
-    const text = [
-      '- 测试阶段：' + key.split('/')[0],
-      '- 站点：' + run.site,
-      '- 环境：' + run.environment,
-      '- 执行时间：2026-12-21 UTC',
-      '## ' + key.split('/').at(-1) + ' 测试',
-      '- 状态：' + result,
-      '- 实际结果：示例',
-      '- 证据：测试快照',
-    ].join('\n')
-    write(report, text.replace('环境：', '环境：错误'))
-    await assert.rejects(record)
-    write(report, text.replace('证据：', '缺失：'))
-    await assert.rejects(record)
-    write(report, text)
+    const fields = {
+      site: run.site,
+      environment: run.environment,
+      batchId: id,
+      caseKey: key,
+      title: '测试',
+      tool: 'Ego',
+      status: result,
+      executedAt: '2026-12-21T00:00:00Z',
+      actualResult: '示例',
+      evidence: '测试快照',
+      steps: [
+        {
+          action: '打开页面',
+          expected: '内容可见',
+          actual: '实际观察',
+          status: result,
+        },
+      ],
+    }
+    for (const invalid of [
+      { environment: '错误' },
+      { caseKey: key + '1' },
+      { batchId: 'other' },
+      { evidence: '' },
+      { steps: undefined },
+      {
+        steps: [
+          {
+            ...fields.steps[0],
+            screenshot:
+              './assets/' + key.split('/').at(-1) + '_' + id + '/missing.png',
+          },
+        ],
+      },
+      { status: 'UNKNOWN' },
+    ]) {
+      write(report, markdown({ ...fields, ...invalid }))
+      await assert.rejects(record)
+    }
+    write(
+      report,
+      markdown(fields, '## 任意标题\n\n- 状态：FAIL\n\n## 证据附件\n'),
+    )
     assert.equal((await cmd('resume', id)).pending[0].reportExists, true)
     assert.equal((await record()).completed, i + 1)
     await assert.rejects(record)

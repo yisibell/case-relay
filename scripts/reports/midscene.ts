@@ -1,6 +1,8 @@
+import { readReport } from '../../.vitepress/shared/report-detail.ts'
+import { readFrontmatter } from '../frontmatter.ts'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, extname, join, resolve } from 'node:path'
+import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IReportActionDump } from '@midscene/core'
 import { imageSize } from 'image-size'
@@ -20,7 +22,42 @@ interface Evidence {
   steps: EvidenceStep[]
 }
 
-const usage = '用法：pnpm reports:midscene <证据 JSON 文件> [--overwrite]'
+const usage =
+  '用法：pnpm reports:midscene <验收报告.md 或 evidence.json> [--overwrite]'
+
+function reportEvidence(source: string, file: string): Evidence {
+  const fields = readFrontmatter(source)
+  const { caseKey, batchId } = fields
+  if (typeof caseKey !== 'string' || typeof batchId !== 'string' || !batchId)
+    throw new Error('需要包含 caseKey 和 batchId 的验收报告')
+  const path = caseKey + '_' + batchId + '.md'
+  if (basename(file) !== basename(path))
+    throw new Error('报告文件名与运行编号不一致')
+  const report = readReport(fields, path)
+  const steps = report.steps.flatMap((step, i) =>
+    step.screenshot
+      ? [
+          {
+            title: '第 ' + (i + 1) + ' 步 · ' + step.action,
+            content: [
+              report.executedAt,
+              '预期：' + step.expected,
+              '实际：' + step.actual,
+              step.status,
+            ].join('\n'),
+            screenshot: step.screenshot,
+          },
+        ]
+      : [],
+  )
+  if (!steps.length) throw new Error('验收报告没有可回放的步骤截图')
+  return {
+    environment: report.environment,
+    id: batchId + '-' + caseKey.replaceAll('/', '-'),
+    title: report.title,
+    steps,
+  }
+}
 
 async function run() {
   const args = minimist(process.argv.slice(2), {
@@ -43,7 +80,11 @@ async function run() {
   }
 
   const manifest = resolve(input)
-  const evidence: Evidence = JSON.parse(await readFile(manifest, 'utf8'))
+  const source = await readFile(manifest, 'utf8')
+  const evidence: Evidence =
+    extname(manifest) === '.md'
+      ? reportEvidence(source, manifest)
+      : JSON.parse(source)
   if (!validName(evidence?.environment))
     throw new Error('证据 JSON 必须包含本轮执行环境 environment。')
   if (
@@ -188,6 +229,12 @@ async function run() {
       outputFormat: 'single-html',
       overwrite: args.overwrite === true,
     })
+    console.log(
+      'replayUrl: /midscene-reports/' +
+        evidence.environment +
+        '/' +
+        basename(published),
+    )
     console.log(`Midscene 报告已导出（模型调用 0 次）：${published}`)
   } finally {
     await rm(workDir, { recursive: true, force: true })

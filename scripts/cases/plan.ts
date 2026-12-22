@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { parse } from 'yaml'
+import { readFrontmatter } from '../frontmatter.ts'
 import { readCaseFrontmatter } from '../../.vitepress/shared/case-frontmatter.ts'
 
 export const casePattern =
@@ -16,25 +16,12 @@ function catalog(root: string) {
     .map((file) => {
       const key = file.slice(0, -3)
       if (!casePattern.test(key)) throw new Error('用例路径无效：' + file)
-      const source = readFileSync(join(dir, file), 'utf8').replaceAll(
-        '\r\n',
-        '\n',
-      )
-      const yaml = source.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)
-      const metadata = readCaseFrontmatter(
-        yaml ? (parse(yaml[1]) ?? {}) : {},
-        key.split('/'),
-      )
-      const heading = source
-        .slice(yaml?.[0].length ?? 0)
-        .match(/^# +(CASE-\d+) +(.+)$/m)
-      if (!heading || !key.endsWith('/' + heading[1]))
-        throw new Error('标题与文件编号不一致：' + file)
-      return { key, title: heading[2].trim(), ...metadata }
+      const fields = readFrontmatter(readFileSync(join(dir, file), 'utf8'))
+      return { key, ...readCaseFrontmatter(fields, key.split('/')) }
     })
 }
 
-export function plan(root: string, args: string[]) {
+export function plan(root: string, args: string[], environment: string) {
   const multi = { type: 'string', multiple: true } as const
   const { values, positionals } = parseArgs({
     args,
@@ -97,13 +84,26 @@ export function plan(root: string, args: string[]) {
       )
     for (const item of matches) keys.add(item.key)
   }
-  const items = candidates
-    .filter((item) => !scopes.length || keys.has(item.key))
+  const selected = candidates.filter(
+    (item) => !scopes.length || keys.has(item.key),
+  )
+  if (!selected.length) throw new Error('没有匹配的用例')
+  const skipped: string[] = []
+  const items = selected
+    .filter(({ key, environments }) => {
+      if (!environments.length || environments.includes(environment))
+        return true
+      skipped.push(key)
+      return false
+    })
     .map(({ key, title }, i) => ({
       key,
       title,
       batch: Math.floor(i / batchSize) + 1,
     }))
-  if (!items.length) throw new Error('没有匹配的用例')
-  return { batchSize, items }
+  if (!items.length)
+    throw new Error(
+      '以下用例不适用于环境 ' + environment + '：' + skipped.join('、'),
+    )
+  return { batchSize, items, skipped }
 }

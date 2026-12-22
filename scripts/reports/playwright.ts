@@ -1,3 +1,4 @@
+import { markdown, readFrontmatter } from '../frontmatter.ts'
 import {
   access,
   cp,
@@ -9,7 +10,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { JSONReport } from '@playwright/test/reporter'
 import minimist from 'minimist'
@@ -65,7 +66,7 @@ async function run() {
         key,
         test,
         testId: spec.id,
-        title: spec.title.slice(spec.title.indexOf(']') + 1).trim(),
+        testLocation: spec.file.replaceAll('\\', '/') + ':' + spec.line,
       }
     }),
   )
@@ -105,7 +106,7 @@ async function run() {
     console.log(`已导出 Playwright 报告到 ${target}`)
   }
 
-  for (const { key, test, title, testId } of cases) {
+  for (const { key, test, testId, testLocation } of cases) {
     const result = test.results.at(-1)
     if (!result || result.status === 'skipped') continue
     const status =
@@ -116,11 +117,12 @@ async function run() {
           : result.status === 'interrupted'
             ? 'BLOCKED'
             : 'FAIL'
-    const folder = join(root, 'docs/reports', environment, dirname(key))
+    const folder = join(root, 'docs/reports/env', environment, dirname(key))
     const caseId = key.split('/').at(-1)!
     const caseFile = join(root, 'docs/cases', key + '.md')
-    await access(caseFile)
-    const link = relative(folder, caseFile).replaceAll('\\', '/')
+    const { title } = readFrontmatter(await readFile(caseFile, 'utf8'))
+    if (typeof title !== 'string' || !title.trim())
+      throw new Error('缺少用例标题：' + key)
     const time = new Date(result.startTime).toISOString()
     const filename =
       caseId +
@@ -132,22 +134,33 @@ async function run() {
     await mkdir(folder, { recursive: true })
     await writeFile(
       join(folder, filename),
-      `# ${title} · Playwright
-
-- 测试阶段：${key.startsWith('jira/') ? '需求验收' : '稳定回归'}
-- 站点：${site}
-- 环境：${environment}
-- 执行时间：${time}
-- 用例文件：[${caseId}](${link})
-
-## ${caseId} ${title}
-
-- 状态：${status}
-- 执行次数：${test.results.length}
-- 最后一次耗时：${result.duration} ms
-
-<a :href="withBase('/playwright-reports/${environment}/${id}/index.html#?testId=${testId}')" target="_blank" rel="noopener">查看 Playwright 断言和执行步骤</a>
-`,
+      markdown({
+        title,
+        caseKey: key,
+        site,
+        environment,
+        executedAt: time,
+        tool: 'Playwright',
+        testLocation,
+        failureReason:
+          status === 'BLOCKED'
+            ? 'Playwright 执行中断'
+            : status === 'FAIL'
+              ? result.status === 'timedOut'
+                ? '执行超时，请查看 Playwright 报告。'
+                : '测试未通过，请查看 Playwright 报告中的错误详情。'
+              : undefined,
+        status,
+        attempts: test.results.length,
+        duration: result.duration,
+        reportUrl:
+          '/playwright-reports/' +
+          environment +
+          '/' +
+          id +
+          '/index.html#?testId=' +
+          testId,
+      }),
     )
   }
 }

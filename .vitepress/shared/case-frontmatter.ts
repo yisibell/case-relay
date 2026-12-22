@@ -6,6 +6,12 @@ export function readCaseFrontmatter(
   frontmatter: Record<string, unknown>,
   directories: readonly string[] = [],
 ) {
+  const title = readText(frontmatter.title)
+  if (!title) throw new Error('用例缺少 title：' + directories.join('/'))
+  const values: unknown = frontmatter.environments ?? []
+  if (!Array.isArray(values) || values.some((env) => !readText(env)))
+    throw new Error('environments 应为环境名数组：' + title)
+  const environments: string[] = values.map((env) => env.trim())
   const [stage, scope] = directories
   const category =
     readText(frontmatter.category) ??
@@ -16,6 +22,8 @@ export function readCaseFrontmatter(
     : []
 
   return {
+    title,
+    environments,
     jiraId: jiraId && /^[A-Z][A-Z0-9_]*-\d+$/.test(jiraId) ? jiraId : undefined,
     category: category ?? 'unclassified',
     tags: [
