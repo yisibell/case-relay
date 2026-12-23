@@ -1,4 +1,4 @@
-import { markdown } from '../../scripts/frontmatter.ts'
+import { markdown } from '@@/scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { cleanReports, planCleanup } from '../../scripts/reports/retention.ts'
+import { cleanReports, planCleanup } from '@@/scripts/reports/retention.ts'
 
 const policy = { maxReports: 1 }
 const base = 'docs/reports/env/ft/'
@@ -175,6 +175,7 @@ test('清理命令按环境覆盖配置，预览、参数冲突和全环境执�
         encoding: 'utf8',
         env: {
           ...process.env,
+          TSX_TSCONFIG_PATH: join(process.cwd(), 'tsconfig.json'),
           NODE_CONFIG_DIR: join(root, 'config'),
           NODE_ENV: 'ft',
           NODE_CONFIG: undefined,

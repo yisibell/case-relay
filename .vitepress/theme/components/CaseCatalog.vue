@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { data } from '../data/cases.data'
+import { platforms } from '@/shared/case-frontmatter.ts'
+import { data } from '@/theme/data/cases.data'
 
-const filterKeys = ['stage', 'category', 'tag'] as const
+const filterKeys = ['stage', 'platform', 'category', 'tag'] as const
 type FilterKey = (typeof filterKeys)[number]
 type Query = Record<FilterKey, string[]> & { jiraId: string; page: number }
 
@@ -28,6 +29,7 @@ const cases = props.stage
 const pageSize = 10
 const query = ref<Query>({
   stage: [],
+  platform: [],
   category: [],
   tag: [],
   jiraId: '',
@@ -41,19 +43,32 @@ function count(values: string[]) {
   return counts
 }
 
-const categories = [...count(cases.map(({ category }) => category))]
-  .map(([value, total]) => ({ value, label: value, total }))
-  .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
-const tags = [...count(cases.flatMap(({ tags }) => tags))]
-  .map(([value, total]) => ({ value, label: value, total }))
-  .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
-const choices = computed(() => (props.mode === 'tags' ? tags : categories))
+const platformCases = computed(() =>
+  cases.filter(
+    (item) =>
+      !query.value.platform.length ||
+      item.platforms.some((p) => query.value.platform.includes(p)),
+  ),
+)
+const categories = computed(() =>
+  [...count(platformCases.value.map(({ category }) => category))]
+    .map(([value, total]) => ({ value, label: value, total }))
+    .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN')),
+)
+const tags = computed(() =>
+  [...count(platformCases.value.flatMap(({ tags }) => tags))]
+    .map(([value, total]) => ({ value, label: value, total }))
+    .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN')),
+)
+const choices = computed(() =>
+  props.mode === 'tags' ? tags.value : categories.value,
+)
 const choiceKey = computed(() => (props.mode === 'tags' ? 'tag' : 'category'))
 
 const matching = computed(() => {
-  if (props.mode === 'archive') return cases
+  if (props.mode === 'archive') return platformCases.value
   const jiraId = query.value.jiraId.trim().toUpperCase()
-  return cases.filter(
+  return platformCases.value.filter(
     (item) =>
       (!query.value.stage.length || query.value.stage.includes(item.stage)) &&
       (!jiraId ||
@@ -83,6 +98,7 @@ function readQuery() {
   const params = new URLSearchParams(window.location.search)
   const page = Number(params.get('page'))
   query.value = {
+    platform: platforms.filter((p) => params.getAll('platform').includes(p)),
     stage: props.stage
       ? []
       : params
@@ -154,17 +170,21 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
     aria-label="测试用例列表"
   >
     <div
-      v-if="mode === 'all'"
-      class="case-filters"
-      :class="{ 'all-stages': !stage, 'stage-filters': stage }"
+      class="case-filters vp-raw"
+      :class="{
+        'all-stages': mode === 'all' && !stage,
+        'stage-filters': stage,
+        'platform-only': mode !== 'all',
+      }"
     >
       <ElSelect
-        v-if="!stage"
+        v-if="mode === 'all' && !stage"
         :model-value="query.stage"
         :teleported="false"
         multiple
         clearable
         collapse-tags
+        collapse-tags-tooltip
         placeholder="测试阶段"
         aria-label="按测试阶段筛选"
         @update:model-value="setFilter('stage', $event)"
@@ -173,51 +193,73 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
         <ElOption label="稳定回归" value="regression" />
       </ElSelect>
       <ElSelect
-        :model-value="query.category"
+        :model-value="query.platform"
         :teleported="false"
         multiple
         clearable
         collapse-tags
-        placeholder="选择分类"
-        aria-label="按分类筛选"
-        @update:model-value="setFilter('category', $event)"
+        collapse-tags-tooltip
+        placeholder="适用平台"
+        aria-label="按适用平台筛选"
+        @update:model-value="setFilter('platform', $event)"
       >
         <ElOption
-          v-for="category in categories"
-          :key="category.value"
-          :label="category.label"
-          :value="category.value"
+          v-for="p in platforms"
+          :key="p"
+          :label="p.toUpperCase()"
+          :value="p"
         />
       </ElSelect>
-      <ElSelect
-        :model-value="query.tag"
-        :teleported="false"
-        multiple
-        clearable
-        collapse-tags
-        placeholder="选择标签"
-        aria-label="按标签筛选"
-        @update:model-value="setFilter('tag', $event)"
-      >
-        <ElOption
-          v-for="tag in tags"
-          :key="tag.value"
-          :label="tag.label"
-          :value="tag.value"
+      <template v-if="mode === 'all'">
+        <ElSelect
+          :model-value="query.category"
+          :teleported="false"
+          multiple
+          clearable
+          collapse-tags
+          collapse-tags-tooltip
+          placeholder="选择分类"
+          aria-label="按分类筛选"
+          @update:model-value="setFilter('category', $event)"
+        >
+          <ElOption
+            v-for="category in categories"
+            :key="category.value"
+            :label="category.label"
+            :value="category.value"
+          />
+        </ElSelect>
+        <ElSelect
+          :model-value="query.tag"
+          :teleported="false"
+          multiple
+          clearable
+          collapse-tags
+          collapse-tags-tooltip
+          placeholder="选择标签"
+          aria-label="按标签筛选"
+          @update:model-value="setFilter('tag', $event)"
+        >
+          <ElOption
+            v-for="tag in tags"
+            :key="tag.value"
+            :label="tag.label"
+            :value="tag.value"
+          />
+        </ElSelect>
+        <ElInput
+          :model-value="query.jiraId"
+          clearable
+          :placeholder="stage ? '搜索标题、用例或 Jira 编号' : '搜索 Jira 编号'"
+          :aria-label="stage ? '搜索标题、用例或 Jira 编号' : '搜索 Jira 编号'"
+          @update:model-value="
+            updateQuery({ ...query, jiraId: $event, page: 1 }, true)
+          "
         />
-      </ElSelect>
-      <ElInput
-        :model-value="query.jiraId"
-        clearable
-        :placeholder="stage ? '搜索标题、用例或 Jira 编号' : '搜索 Jira 编号'"
-        :aria-label="stage ? '搜索标题、用例或 Jira 编号' : '搜索 Jira 编号'"
-        @update:model-value="
-          updateQuery({ ...query, jiraId: $event, page: 1 }, true)
-        "
-      />
+      </template>
     </div>
     <div
-      v-else-if="mode !== 'archive'"
+      v-if="mode === 'tags' || mode === 'categories'"
       class="case-choices"
       :aria-label="mode === 'tags' ? '用例标签' : '用例分类'"
     >
@@ -241,11 +283,23 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
     <div v-if="stage" class="stage-count">
       <span aria-live="polite">{{ matching.length }} 条用例</span>
       <ElButton
-        v-if="query.category.length || query.tag.length || query.jiraId"
+        v-if="
+          query.platform.length ||
+          query.category.length ||
+          query.tag.length ||
+          query.jiraId
+        "
         link
         type="primary"
         @click="
-          updateQuery({ stage: [], category: [], tag: [], jiraId: '', page: 1 })
+          updateQuery({
+            stage: [],
+            platform: [],
+            category: [],
+            tag: [],
+            jiraId: '',
+            page: 1,
+          })
         "
         >清空筛选</ElButton
       >
@@ -272,6 +326,7 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
             <CaseKeyCopy :case-key="item.caseKey" compact>{{
               item.id
             }}</CaseKeyCopy>
+            <CasePlatforms :platforms="item.platforms" />
             <CaseJiraReference
               v-if="item.jiraId"
               :id="item.jiraId"
@@ -312,24 +367,44 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 </template>
 
 <style scoped lang="scss">
+:global(.case-home .VPDoc:not(.has-sidebar) .container > .content) {
+  max-width: 68rem;
+}
+
 .case-catalog {
+  container-type: inline-size;
   --el-color-primary: var(--vp-c-brand-1);
   margin: 24px 0;
   scroll-margin-top: calc(var(--vp-nav-height) + 20px);
 }
 
 .case-filters {
-  @media (min-width: 640px) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  &.all-stages .el-input {
+    grid-column: 1 / -1;
+  }
+
+  @container (min-width: 880px) {
     &.all-stages {
-      grid-template-columns: repeat(4, minmax(0, 180px));
+      grid-template-columns: 1.1fr 0.8fr 1fr 1.15fr 0.95fr;
+
+      .el-input {
+        grid-column: auto;
+      }
     }
   }
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 180px));
-  gap: 8px;
 
-  @media (max-width: 639px) {
-    grid-template-columns: repeat(2, minmax(0, 180px));
+  @container (min-width: 820px) {
+    &.stage-filters {
+      grid-template-columns: 0.8fr 1fr 1.1fr 1.3fr;
+    }
+  }
+
+  @container (max-width: 399px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -339,15 +414,9 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
   gap: 8px;
 }
 
-.case-filters.stage-filters {
-  grid-template-columns: 1fr 1fr 1.5fr;
-  gap: 12px;
-  @media (max-width: 639px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    .el-input {
-      grid-column: 1 / -1;
-    }
-  }
+.case-filters.platform-only {
+  grid-template-columns: minmax(0, 180px);
+  margin-bottom: 14px;
 }
 
 .stage-count {

@@ -1,5 +1,5 @@
-import { readReport } from '../../.vitepress/shared/report-detail.ts'
-import { readFrontmatter } from '../frontmatter.ts'
+import { readReport } from '@/shared/report-detail.ts'
+import { readFrontmatter } from '@@/scripts/frontmatter.ts'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import type { IReportActionDump } from '@midscene/core'
 import { imageSize } from 'image-size'
 import minimist from 'minimist'
-import { validName } from '../../config/test-target.ts'
+import { validName } from '@@/config/test-target.ts'
 
 interface EvidenceStep {
   title: string

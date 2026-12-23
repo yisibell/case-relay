@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { data } from '../data/cases.data'
-import { data as reports } from '../data/case-reports.data'
-import { formatTime } from '../../shared/report-execution-time.ts'
-import labels from '../../../docs/cases/regression/_sidebar.json'
+import { data } from '@/theme/data/cases.data'
+import { data as reports } from '@/theme/data/case-reports.data'
+import { formatTime } from '@/shared/report-execution-time.ts'
+import labels from '@@/docs/cases/regression/_sidebar.json'
 
 defineProps<{ footer?: boolean }>()
 const { page, frontmatter } = useData()
@@ -57,6 +57,9 @@ const feature = computed(() => {
         >
       </div>
       <ElDescriptions :column="1" border>
+        <ElDescriptionsItem label="适用平台"
+          ><CasePlatforms :platforms="item.platforms"
+        /></ElDescriptionsItem>
         <ElDescriptionsItem
           v-if="item.stage === 'regression'"
           label="业务功能"
@@ -274,7 +277,7 @@ const feature = computed(() => {
 }
 </style>
 
-<style>
+<style lang="scss">
 .case-detail + main .vp-doc h2 {
   margin: 28px 0 12px;
   border: 0;

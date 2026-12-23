@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { formatTime } from '../../shared/report-execution-time.ts'
-import { data as reports } from '../data/case-reports.data'
-import labels from '../../../docs/cases/regression/_sidebar.json'
-import { data as runs } from '../data/playwright-reports.data'
+import { formatTime } from '@/shared/report-execution-time.ts'
+import { data as reports } from '@/theme/data/case-reports.data'
+import labels from '@@/docs/cases/regression/_sidebar.json'
+import { data as runs } from '@/theme/data/playwright-reports.data'
 
 const props = defineProps<{
   section?: 'jira' | 'regression' | 'batches' | 'playwright'

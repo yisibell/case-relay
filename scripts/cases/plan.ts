@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { readFrontmatter } from '../frontmatter.ts'
-import { readCaseFrontmatter } from '../../.vitepress/shared/case-frontmatter.ts'
+import { readFrontmatter } from '@@/scripts/frontmatter.ts'
+import { readCaseFrontmatter, isPlatform } from '@/shared/case-frontmatter.ts'
 
 export const casePattern =
   /^(?:jira\/[A-Z][A-Z0-9_]*-\d+|regression(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){2})\/CASE-\d{4,}$/
@@ -28,6 +28,7 @@ export function plan(root: string, args: string[], environment: string) {
     allowPositionals: true,
     options: {
       stage: { type: 'string' },
+      platform: multi,
       tag: multi,
       category: multi,
       'batch-size': { type: 'string' },
@@ -36,6 +37,12 @@ export function plan(root: string, args: string[], environment: string) {
   const batchSize = Number(values['batch-size'] ?? 5)
   if (!Number.isSafeInteger(batchSize) || batchSize < 1)
     throw new Error('--batch-size 必须为正整数')
+  const platform = values.platform?.[0]
+  if (
+    (platform !== undefined && !isPlatform(platform)) ||
+    (values.platform?.length ?? 0) > 1
+  )
+    throw new Error('--platform 请指定一个平台 pc 或 mb')
   let stage = values.stage
   const scopes = positionals.map((s) =>
     s
@@ -55,6 +62,7 @@ export function plan(root: string, args: string[], environment: string) {
     categories = values.category ?? []
   if (
     !explicitAll &&
+    !platform &&
     !stage &&
     !scopes.length &&
     !tags.length &&
@@ -63,6 +71,7 @@ export function plan(root: string, args: string[], environment: string) {
     throw new Error('请指定用例、筛选条件或 all')
   const candidates = catalog(root).filter(
     (item) =>
+      (!platform || item.platforms.includes(platform)) &&
       (!stage || item.key.startsWith(stage + '/')) &&
       (!tags.length || tags.some((tag) => item.tags.includes(tag))) &&
       (!categories.length || categories.includes(item.category)),
@@ -96,7 +105,8 @@ export function plan(root: string, args: string[], environment: string) {
       skipped.push(key)
       return false
     })
-    .map(({ key, title }, i) => ({
+    .map(({ key, title, platforms }, i) => ({
+      platform: platform ?? platforms[0],
       key,
       title,
       batch: Math.floor(i / batchSize) + 1,
@@ -105,5 +115,5 @@ export function plan(root: string, args: string[], environment: string) {
     throw new Error(
       '以下用例不适用于环境 ' + environment + '：' + skipped.join('、'),
     )
-  return { batchSize, items, skipped }
+  return { batchSize, items, skipped, platform }
 }

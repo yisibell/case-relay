@@ -17,11 +17,9 @@ export const search: DefaultTheme.Config['search'] = {
       const key = isCase ? path.slice(6, -3) : fields.caseKey
       const terms = [key, fields.environment, fields.status, fields.tool]
       if (isCase) {
-        const { jiraId, tags, category, summary } = readCaseFrontmatter(
-          fields,
-          path.slice(6, -3).split('/'),
-        )
-        terms.push(jiraId, ...tags, category, summary)
+        const { jiraId, tags, category, summary, platforms } =
+          readCaseFrontmatter(fields, path.slice(6, -3).split('/'))
+        terms.push(...platforms, jiraId, ...tags, category, summary)
       }
       const escape = md.utils.escapeHtml
       return (

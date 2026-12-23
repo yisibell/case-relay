@@ -1,5 +1,5 @@
-import { readReport } from '../../.vitepress/shared/report-detail.ts'
-import { markdown, readFrontmatter } from '../frontmatter.ts'
+import { readReport } from '@/shared/report-detail.ts'
+import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
 import { randomUUID } from 'node:crypto'
 import {
   existsSync,
@@ -12,8 +12,8 @@ import {
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import minimist from 'minimist'
-import type { resolveTarget } from '../../config/test-target.ts'
-import { casePattern, plan } from './plan.ts'
+import type { resolveTarget } from '@@/config/test-target.ts'
+import { casePattern, plan } from '@@/scripts/cases/plan.ts'
 
 type Target = ReturnType<typeof resolveTarget>
 type Plan = ReturnType<typeof plan> & { target: Target }
@@ -53,6 +53,7 @@ function progress(run: Run) {
   return {
     id: run.id,
     site: run.target.site,
+    platform: run.platform,
     environment: run.target.environment,
     total: run.items.length,
     skipped: run.skipped ?? [],
@@ -105,6 +106,7 @@ function summary(run: Run) {
     {
       title: '批量验收 · ' + run.id,
       batchId: run.id,
+      platform: run.platform,
       site: p.site,
       environment: p.environment,
       executedAt: run.startedAt,
@@ -117,7 +119,12 @@ function summary(run: Run) {
   )
 }
 
-function readResult(run: Run, key: string, path: string): Result {
+function readResult(
+  run: Run,
+  item: Run['items'][number],
+  path: string,
+): Result {
+  const { key, platform } = item
   const fields = readFrontmatter(readFileSync(path, 'utf8'))
   const m = readReport(fields, key + '_' + run.id + '.md')
   if (
@@ -131,6 +138,10 @@ function readResult(run: Run, key: string, path: string): Result {
       '请核对报告 Frontmatter 的标题、工具、站点、环境、用例、批次、时间、实际结果和证据：' +
         path,
     )
+  if (fields.platform !== undefined && !m.platform)
+    throw new Error('无效的执行平台：' + path)
+  if (platform && m.platform !== platform)
+    throw new Error('报告执行平台应为 ' + platform + '：' + path)
   if (!m.steps.length)
     throw new Error('验收报告必须包含实际执行或阻塞的步骤：' + path)
   for (const { screenshot } of m.steps) {
@@ -224,7 +235,7 @@ export async function runCommand(
     const next = run.items.find((i) => !i.result)
     if (!next || next.key !== key)
       throw new Error('只能登记当前待执行用例：' + (next?.key ?? '本轮已结束'))
-    next.result = readResult(run, key, join(root, reportPath(run, key)))
+    next.result = readResult(run, next, join(root, reportPath(run, key)))
     next.finishedAt = new Date().toISOString()
     save(runFile(root, id), JSON.stringify(run, null, 2) + '\n')
   }
@@ -250,7 +261,7 @@ async function run() {
       const environment = saved ?? env
       if (environment !== undefined) process.env.NODE_ENV = environment
       delete process.env.NODE_CONFIG_ENV
-      const { resolveTarget } = await import('../../config/test-target.ts')
+      const { resolveTarget } = await import('@@/config/test-target.ts')
       return resolveTarget()
     })
     console.log(JSON.stringify(result, null, 2))

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { data } from '../data/cases.data'
-import labels from '../../../docs/cases/regression/_sidebar.json'
+import type { data } from '@/theme/data/cases.data'
+import labels from '@@/docs/cases/regression/_sidebar.json'
 
 defineProps<{ sections: Map<string, typeof data.cases> }>()
 const names: Record<string, string> = labels
@@ -31,9 +31,11 @@ function groupName(path: string) {
     <article v-for="item in rows" :key="item.caseKey" class="case-row">
       <div class="heading">
         <a class="title" :href="withBase(item.url)">{{ item.title }}</a>
-        <CaseKeyCopy :case-key="item.caseKey" compact>{{
-          item.id
-        }}</CaseKeyCopy>
+        <div class="identifiers">
+          <CaseKeyCopy :case-key="item.caseKey" compact>{{
+            item.id
+          }}</CaseKeyCopy><CasePlatforms :platforms="item.platforms" />
+        </div>
       </div>
       <p v-if="item.summary" class="summary">{{ item.summary }}</p>
       <CaseMetadata
@@ -59,6 +61,15 @@ function groupName(path: string) {
   :deep(.el-card__header) {
     padding: 0;
   }
+}
+.identifiers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heading {
+  flex-wrap: wrap;
 }
 .panel-heading,
 .heading {

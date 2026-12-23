@@ -18,9 +18,13 @@
 
 用例编号在各自目录内独立分配。例如，`JJSTD-12345` 和 `JJSTD-12346` 下都有 `CASE-0001`。遇到同号用例时，写出从 `jira/` 或 `regression/` 开始的完整路径，就能指定要处理的那一条。
 
+创建时默认标记 PC 端。需求仅涉及移动端时注明 MB，双端共用时注明 PC 和 MB。详见[适用平台](test-case-format.md#适用平台)。
+
 ## 执行用例
 
 `run-case` 通过 Ego Lite 在指定环境执行 Markdown 用例。可以只跑一条，也可以把同一需求、测试阶段或标签下的用例交给 Agent 分批执行。用例省略 `environments` 或留空时适用于所有环境。指定 `environments: [ft, pre]` 后，`run-case` 只在这两个环境中执行该用例。批量任务在分批前跳过不适用的用例，全部不适用时提示原因并停止。Playwright E2E 独立运行。
+
+每次运行可指定一个平台，双端用例匹配任一端。省略 `--platform` 时每条用例只执行一次，双端优先 PC，未标注的用例沿用当前浏览器。验证双端需要分别启动两次任务。恢复任务沿用原计划。当前示例均为 PC 用例，筛选 MB 会提示没有匹配项。移动端执行时需核对设备或模拟条件并在报告中说明，无法满足条件时记录为 `BLOCKED`。
 
 每条用例单独保存报告。Agent 按[报告格式](report-format.md)生成结构化的执行明细。每一步都列出操作、预期、实际结果和状态，点击截图可放大查看。整轮进度在[批量验收汇总](../reports/batches/index.md)中查看。
 
@@ -45,6 +49,8 @@
 | 对话指令 | 执行范围 |
 | --- | --- |
 | `run-case jira` | 全部需求验收用例 |
+| `run-case regression --platform pc` | 执行适用于 PC 端的稳定回归用例 |
+| `run-case --platform mb --env ft` | 在 ft 环境执行适用于 MB 端的用例 |
 | `run-case regression` | 全部稳定回归用例 |
 | `run-case all` | 两个阶段的全部用例 |
 | `run-case --tag 编辑` | 两个阶段中带有“编辑”标签的用例 |

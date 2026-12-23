@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { readReport } from '../../shared/report-detail.ts'
-import { formatTime } from '../../shared/report-execution-time.ts'
+import { readReport } from '@/shared/report-detail.ts'
+import { formatTime } from '@/shared/report-execution-time.ts'
 
 const { frontmatter, page } = useData()
 const report = computed(() =>
@@ -98,6 +98,9 @@ onUnmounted(() => {
       <ElDescriptionsItem v-if="report.id" label="测试阶段">{{
         section
       }}</ElDescriptionsItem>
+      <ElDescriptionsItem v-if="report.platform" label="执行平台"
+        ><CasePlatforms :platforms="[report.platform]"
+      /></ElDescriptionsItem>
       <ElDescriptionsItem label="测试环境">{{
         report.environment ?? '—'
       }}</ElDescriptionsItem>
@@ -363,7 +366,7 @@ onUnmounted(() => {
 }
 </style>
 
-<style>
+<style lang="scss">
 .report-detail + main .vp-doc img:not(a img) {
   cursor: zoom-in;
   border-radius: 8px;

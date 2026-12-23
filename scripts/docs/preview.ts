@@ -1,7 +1,7 @@
 import { execa } from 'execa'
 import minimist from 'minimist'
-import config from '../../config/environment.ts'
-import { validateEnvironment } from '../../config/test-target.ts'
+import config from '@@/config/environment.ts'
+import { validateEnvironment } from '@@/config/test-target.ts'
 
 async function run() {
   const args = process.argv.slice(2)

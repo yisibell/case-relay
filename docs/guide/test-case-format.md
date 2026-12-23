@@ -9,10 +9,11 @@
 ```markdown
 ---
 title: 修改待办标题
+summary: 修改待办标题后，原条目显示新标题，数量和完成状态保持不变。
+platforms: [pc]
 category: tasks
 tags: [TodoMVC, 编辑]
 createdAt: '2026-12-21'
-summary: 修改待办标题后，原条目显示新标题，数量和完成状态保持不变。
 jiraId: JJSTD-12345
 relatedCases: [jira/JJSTD-12345/CASE-0001]
 ---
@@ -60,14 +61,15 @@ Frontmatter 位于文件顶部的两行 `---` 之间。**只有 `title` 必填**
 | 字段 | 格式 | 用途 |
 | --- | --- | --- |
 | `title` | 字符串 | 描述要验证的行为，如「修改待办标题」。编号由文件名提供 |
+| `summary` | 字符串 | 在列表中概括预期行为 |
 | `category` | 字符串 | 业务分类。省略时，稳定回归用例使用业务功能目录名，需求验收用例归入 `unclassified` |
 | `tags` | 字符串数组 | 用于跨分类筛选，如 `[TodoMVC, 编辑]` |
 | `createdAt` | 日期字符串 | 用于按创建日期归档，如 `'2026-12-21'`。历史日期未知时可省略 |
-| `summary` | 字符串 | 在列表中概括预期行为 |
 | `jiraId` | 字符串 | 稳定回归用例关联的 Jira 编号。需求验收用例自动从目录名读取 |
 | `jiraUrl` | URL | 指向对应 Jira 需求的完整 HTTP 或 HTTPS 地址 |
 | `jiraNote` | 字符串 | 显示在 Jira 编号旁的补充说明 |
 | `relatedCases` | 字符串数组 | 填写关联用例的完整 `caseKey`。支持同阶段和跨阶段关联，只需一方填写，双方详情页都会显示 |
+| `platforms` | 字符串数组 | 适用平台，支持 `pc`（电脑端）和 `mb`（移动端），可同时填写 |
 | `environments` | 字符串数组 | 限制 `run-case` 的适用环境，默认适用于所有环境 |
 
 ## 正文写法
@@ -109,6 +111,19 @@ pnpm cases:new regression/tasks/edit "修改待办标题"
 ```
 
 补全正文后运行 `pnpm cases:check`，检查目录、文件编号和 Frontmatter。提交前还需人工核对每个预期结果是否有需求依据。
+
+## 适用平台
+
+新建用例默认写入 `platforms: [pc]`。移动端用例和双端共用用例可在创建时指定平台。
+
+```bash
+pnpm cases:new regression/tasks/edit "移动端修改待办标题" --platform mb
+pnpm cases:new regression/tasks/create "添加待办" --platform pc --platform mb
+```
+
+- 两端步骤和预期一致时，填写 `platforms: [pc, mb]`。在列表、分类、标签和归档页，筛选任一端都能找到该用例。
+- 操作方式或断言有差异时，分别创建 PC、MB 用例，用 `relatedCases` 关联。平台不改变目录和用例编号。
+- 省略字段或填写空数组时显示「未指定」。指定平台筛选时不包含这些用例。
 
 ## 执行环境
 

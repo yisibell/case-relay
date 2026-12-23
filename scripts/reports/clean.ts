@@ -30,7 +30,7 @@ async function run() {
   const selected: string = args.env || process.env.NODE_ENV || 'development'
   process.env.NODE_CONFIG_ENV = selected
   const { listEnvironments, validateEnvironment } =
-    await import('../../config/test-target.ts')
+    await import('@@/config/test-target.ts')
   if (args.all) {
     for (const environment of listEnvironments()) {
       await execa(
@@ -49,8 +49,8 @@ async function run() {
     return
   }
   validateEnvironment(selected)
-  const { default: config } = await import('../../config/environment.ts')
-  const { cleanReports } = await import('./retention.ts')
+  const { default: config } = await import('@@/config/environment.ts')
+  const { cleanReports } = await import('@@/scripts/reports/retention.ts')
   cleanReports(process.cwd(), selected, config.get('reports'), args['dry-run'])
 }
 

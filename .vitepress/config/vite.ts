@@ -10,6 +10,7 @@ import {
 
 export function createViteConfig(base: string): UserConfig['vite'] {
   return {
+    resolve: { tsconfigPaths: true },
     build: { copyPublicDir: false },
     plugins: [
       {
