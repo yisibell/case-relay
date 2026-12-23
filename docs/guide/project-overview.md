@@ -34,7 +34,7 @@ CaseRelay 是一个面向 Web 应用的**端到端测试模板**。它把 Markdo
 
 CaseRelay 用完整的用例路径（`caseKey`）关联执行记录。即使两个需求下都有 `CASE-0001`，也能分别查看各自的测试结果。
 
-- **查看验收进度**。从[批次汇总](../reports/batches/index.md)找到失败或阻塞的用例，打开明细核对预期结果、实际表现和截图。
+- **查看验收进度**。单条验收直接查看用例报告。多条验收可从[批次汇总](../reports/batches/index.md)找到失败或阻塞的用例，打开明细核对预期结果、实际表现和截图。
 - **定位回归失败**。从[稳定回归报告](../reports/regression/index.md)进入对应的 Playwright 测试，查看失败的断言和执行步骤。
 
 你现在看到的文档站由 VitePress 生成，可部署到 GitHub Pages 或团队内部的静态服务器。每个站点只展示[当前环境](site-config.md)的报告。

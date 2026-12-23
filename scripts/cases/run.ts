@@ -61,7 +61,11 @@ function progress(run: Run) {
     ...totals,
     batch: next?.batch ?? null,
     batches: run.items.at(-1)!.batch,
-    summary: `docs/reports/env/${run.target.environment}/batches/${run.id}.md`,
+    summary:
+      run.items.length > 1
+        ? `docs/reports/env/${run.target.environment}/batches/${run.id}.md`
+        : null,
+    report: run.items.length === 1 ? reportPath(run, run.items[0].key) : null,
   }
 }
 
@@ -125,13 +129,16 @@ function readResult(
   path: string,
 ): Result {
   const { key, platform } = item
-  const fields = readFrontmatter(readFileSync(path, 'utf8'))
+  const source = readFileSync(path, 'utf8')
+  const fields = readFrontmatter(source)
   const m = readReport(fields, key + '_' + run.id + '.md')
   if (
     m.site !== run.target.site ||
     m.environment !== run.target.environment ||
     m.caseKey !== key ||
     fields.batchId !== run.id ||
+    (fields.singleCase !== undefined &&
+      fields.singleCase !== (run.items.length === 1)) ||
     [m.actualResult, m.evidence].some((v) => typeof v !== 'string' || !v.trim())
   )
     throw new Error(
@@ -151,6 +158,12 @@ function readResult(
   const result = m.status
   if (result !== 'PASS' && result !== 'FAIL' && result !== 'BLOCKED')
     throw new Error('无效的报告状态：' + path)
+  // 登记后标记独立明细，清理时可区分它和缺失汇总的批次。
+  if (run.items.length === 1 && fields.singleCase === undefined)
+    save(
+      path,
+      source.replace(/^(\uFEFF?---[ \t]*)(\r?\n)/, '$1$2singleCase: true$2'),
+    )
   return result
 }
 
@@ -193,7 +206,7 @@ export async function runCommand(
   }
   function show(run: Run) {
     const p = progress(run)
-    if (p.remaining || action === 'record')
+    if (p.summary && (p.remaining || action === 'record'))
       save(join(root, p.summary), summary(run))
     return {
       ...p,

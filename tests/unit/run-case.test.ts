@@ -126,10 +126,70 @@ test('按环境跳过受限用例后再分批，指定不适用的用例时提�
     baseURL: 'https://example.com/',
   }))
   assert.ok('pending' in run)
+  assert.equal(run.batches, 1)
+  assert.equal(run.report, null)
+  assert.ok(run.summary && existsSync(join(root, run.summary)))
   assert.deepEqual(
     run.pending.map((i) => i.key),
     [key, other],
   )
+})
+
+test('筛选后只剩单条时，启动、续跑和登记都不生成汇总', async (t) => {
+  const { root, write } = fixture(t)
+  write(
+    'docs/cases/jira/TODO-2/CASE-0001.md',
+    markdown({ title: '其他环境', environments: ['ft'] }),
+  )
+  const cmd = (...args: string[]) =>
+    runCommand(root, args, async () => ({
+      site: 'example',
+      environment: 'development',
+      baseURL: 'https://example.com/',
+    }))
+  const run = await cmd('start', 'jira')
+  assert.ok('pending' in run)
+  const { id, site, environment } = run
+  const { key, report } = run.pending[0]
+  assert.equal(run.summary, null)
+  assert.equal(run.report, report)
+  await cmd('resume', id)
+  const body = '## 补充说明\n\n保留原文'
+  write(
+    report,
+    markdown(
+      {
+        site,
+        environment,
+        batchId: id,
+        caseKey: key,
+        title: '测试',
+        tool: 'Ego',
+        status: 'PASS',
+        executedAt: '2026-12-21T00:00:00Z',
+        actualResult: '结果',
+        evidence: '截图',
+        steps: [
+          { action: '打开', expected: '可见', actual: '可见', status: 'PASS' },
+        ],
+      },
+      body,
+    ),
+  )
+  for (const result of [
+    await cmd('record', id, key),
+    await cmd('status', id),
+    await cmd('resume', id),
+  ]) {
+    assert.ok('summary' in result)
+    assert.equal(result.summary, null)
+    assert.equal(result.report, report)
+    assert.equal(result.completed, 1)
+  }
+  const saved = readFileSync(join(root, report), 'utf8')
+  assert.match(saved, /singleCase: true/)
+  assert.ok(saved.includes(body))
+  assert.ok(!existsSync(join(root, 'docs/reports/env/development/batches')))
 })
 
 test('批次切换、中断恢复、逐条校验和汇总', async (t) => {

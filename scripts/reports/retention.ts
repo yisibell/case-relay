@@ -102,7 +102,12 @@ function buildPlan(root: string, environment: string, policy: Policy) {
       /^(.+)_(\d{4}-\d\d-\d\d_\d{6}(?:_\d{3}|_[a-f0-9]{8})?)\.md$/,
     )
     // 即使明细还没写完或格式异常，也要保护对应的汇总和其他明细。
-    if (match && casePattern.test(match[1]) && /_[a-f0-9]{8}$/.test(match[2])) {
+    if (
+      match &&
+      casePattern.test(match[1]) &&
+      /_[a-f0-9]{8}$/.test(match[2]) &&
+      m?.singleCase !== true
+    ) {
       const summary = base + 'batches/' + match[2] + '.md'
       const group = batches.get(summary) ?? []
       group.push(file)

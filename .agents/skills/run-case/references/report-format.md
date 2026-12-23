@@ -1,6 +1,6 @@
 # 验收报告格式
 
-每条用例写入当前任务 `pending[0].report` 指定的路径。`caseKey` 使用 `pending[0].key`，`batchId` 使用本轮 `id`。站点、环境必须与运行信息一致。`executedAt` 用带时区的 ISO 8601 时间，`tool` 填实际工具，`status` 只填 PASS、FAIL 或 BLOCKED。`actualResult` 和 `evidence` 均为非空文本摘要，缺少证据时说明原因。失败或阻塞用 `failureReason` 概述原因。有可靠计时数据时可填写 `duration`（毫秒）。字符串包含冒号、井号等符号时使用 YAML 引号。
+每条用例写入当前任务 `pending[0].report` 指定的路径。`caseKey` 使用 `pending[0].key`，`batchId` 使用本轮 `id`，单条任务也要填写。单条报告核验通过后，`record` 自动写入 `singleCase: true`，无需手填。仅多条任务会自动生成汇总。站点、环境必须与运行信息一致。`executedAt` 用带时区的 ISO 8601 时间，`tool` 填实际工具，`status` 只填 PASS、FAIL 或 BLOCKED。`actualResult` 和 `evidence` 均为非空文本摘要，缺少证据时说明原因。失败或阻塞用 `failureReason` 概述原因。有可靠计时数据时可填写 `duration`（毫秒）。字符串包含冒号、井号等符号时使用 YAML 引号。
 
 按执行顺序写入非空 `steps` 数组。逐项填写非空的 `action`、`expected`、`actual`、`status`，状态限 PASS、FAIL、BLOCKED。预期来自用例，实际结果来自本次观察。只记录实际执行或遇阻的步骤。前置条件不足时记录检查动作、预期条件、实际限制及 BLOCKED。不得推测后续结果。有 FAIL 时总结论为 FAIL，否则存在 BLOCKED 时为 BLOCKED。只有全部断言已验证且通过时才可标为 PASS。
 

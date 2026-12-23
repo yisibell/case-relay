@@ -8,7 +8,7 @@ CaseRelay 在执行后自动生成报告。接入新的执行工具时，按下�
 | --- | --- | --- |
 | `run-case` | Agent 实际执行时的观察和证据 | 每步操作、预期、实际结果、状态及可用截图 |
 | `pnpm reports:playwright` | Playwright JSON 结果和 HTML 产物 | 执行摘要、脚本位置和直达对应测试的链接 |
-| `pnpm cases:run` | 当前任务的进度记录 | 批次进度、状态统计和用例明细链接 |
+| `pnpm cases:run` | 多条用例的任务进度 | 批次进度、状态统计和用例明细链接 |
 
 单条报告保存在 `docs/reports/env/<环境>/<caseKey>_<运行标识>.md`。验收报告使用进度工具返回的 `pending[0].report` 路径。Playwright 使用最后一次尝试的 UTC 开始时间生成文件名，精确到毫秒。
 
@@ -87,4 +87,9 @@ Playwright 的断言、调用记录和附件保留在原始 HTML 中。点击「
 
 ## 批量汇总
 
-进度工具在任务启动和结果登记时维护 `docs/reports/env/<环境>/batches/<运行编号>.md`。Frontmatter 中的 `total`、`completed`、`batch` 和各状态计数用于展示进度。正文包含分批统计和每条用例的链接。因环境不适用而在计划阶段跳过的用例不计入执行总数。
+`run-case` 按筛选、去重和环境检查后的用例总数决定是否生成汇总。续跑时沿用原任务总数。
+
+- **单条用例**只生成明细报告。`batchId` 仍记录运行编号，登记成功后工具自动写入 `singleCase: true`，清理时按单条报告计算保留数量。
+- **多条用例**除明细外还会生成批次汇总，即使所有用例都在同一批执行。
+
+多条任务的进度工具在任务启动和结果登记时维护 `docs/reports/env/<环境>/batches/<运行编号>.md`。Frontmatter 中的 `total`、`completed`、`batch` 和各状态计数用于展示进度。正文包含分批统计和每条用例的链接。因环境不适用而在计划阶段跳过的用例不计入执行总数。

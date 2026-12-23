@@ -69,6 +69,14 @@ test('按完整 caseKey 保留最新记录，保护其他环境及被引用的�
   assert.throws(() => planCleanup(root, '../ft', policy))
 })
 
+test('已登记的单条报告按上限清理，缺少汇总的批次仍受保护', (t) => {
+  const { report, plan } = fixture(t)
+  const old = report(first, '2025-01-01', '', '_123abcde', { singleCase: true })
+  report(first, '2025-01-02', '', '_123abcde')
+  report(first, '2025-01-03')
+  assert.deepEqual(plan(), [old])
+})
+
 test('未完成或部分保留的批次整体保留，全部满足条件才清理', (t) => {
   const { save, report, plan } = fixture(t)
   const suffix = '_123abcde'

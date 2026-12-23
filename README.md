@@ -21,7 +21,7 @@ pnpm docs:dev                          # 启动本地文档站
 
 - **用例**存放在 [docs/cases/](docs/cases/)。`jira/` 按需求编号组织，`regression/` 按业务功能组织。两个阶段共用 PC / MB 平台筛选、分类、标签和归档。
 - **回归脚本**由开发人员在 [tests/e2e/](tests/e2e/) 中独立维护。在 Playwright 测试注解中填写 `caseKey`，例如 `regression/tasks/workflow/CASE-0028`，即可将报告关联到对应的 Markdown 用例。
-- **AI 验收**通过 [Skill](.agents/skills/) 将 PRD 转为用例，或通过 Ego Lite 批量执行 Markdown 用例，支持断点续跑和批次汇总。
+- **AI 验收**通过 [Skill](.agents/skills/) 将 PRD 转为用例，或通过 Ego Lite 批量执行 Markdown 用例，支持断点续跑。每条用例生成独立报告，多条用例额外生成批次汇总。
 - **文档站**的配置和 Vue 组件位于 [.vitepress/](.vitepress/)。导入路径中 `@/` 指向 `.vitepress/`，`@@/` 指向仓库根目录。
 
 ### 切换环境
