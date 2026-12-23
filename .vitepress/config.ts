@@ -13,12 +13,19 @@ const docs = config.get<{
   editPattern: string
 }>('docs')
 const base = docs.base.trim().replace(/^\/+|\/+$/g, '')
+const basePath = base ? `/${base}/` : '/'
 
 export default defineConfig<DocsTheme>({
   lang: 'zh-CN',
   title: docs.title,
   description: docs.description,
-  base: base ? `/${base}/` : '/',
+  base: basePath,
+  head: [
+    [
+      'link',
+      { rel: 'icon', type: 'image/svg+xml', href: basePath + 'caserelay.svg' },
+    ],
+  ],
   srcDir: 'docs',
   srcExclude: [`reports/env/!(${reportEnvironment})/**`, 'public/**'],
   async buildEnd({ srcDir, outDir, pages }) {

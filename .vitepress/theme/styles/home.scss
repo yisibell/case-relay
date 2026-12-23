@@ -1,0 +1,106 @@
+.VPHome {
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(
+    115deg,
+    #1688ed,
+    #5158ee 54%,
+    #9439dd
+  );
+  --vp-home-hero-image-background-image: linear-gradient(
+    135deg,
+    #47ceff99,
+    #9763ff99
+  );
+  --vp-home-hero-image-filter: blur(4rem);
+
+  .dark & {
+    --vp-home-hero-name-background: linear-gradient(
+      115deg,
+      #59d4ff,
+      #939aff 54%,
+      #d596ff
+    );
+    --vp-home-hero-image-filter: blur(5rem) opacity(0.65);
+  }
+
+  .VPHero {
+    .text {
+      font-size: clamp(1.35rem, 5.8vw, 2.75rem);
+      line-height: 1.35;
+      margin-top: 0.4rem;
+      text-wrap: balance;
+    }
+
+    .tagline {
+      font-size: clamp(1rem, 1.6vw, 1.25rem);
+      line-height: 1.7;
+      text-wrap: balance;
+    }
+
+    .image-container {
+      --tile: 8rem;
+      transform: none;
+      isolation: isolate;
+
+      @media (min-width: 40rem) {
+        --tile: 11rem;
+      }
+
+      @media (min-width: 60rem) {
+        --tile: clamp(12rem, 17vw, 14rem);
+      }
+
+      &::before,
+      &::after,
+      .image-src {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: var(--tile);
+        height: var(--tile);
+        border-radius: 25%;
+        box-shadow: 0 12px 24px #2415762b;
+      }
+
+      &::before,
+      &::after {
+        content: "";
+        border: 1px solid #ffffffad;
+        background: linear-gradient(140deg, #ffffffed, #c3ccff);
+        transform: translate(-41%, -44%) rotate(10deg);
+      }
+
+      &::before {
+        z-index: -1;
+        background: linear-gradient(145deg, #5d83f4, #423296);
+        transform: translate(-33%, -40%) rotate(22deg);
+      }
+
+      .image-src {
+        z-index: 1;
+        transform: translate(-52%, -51%) rotate(-9deg);
+      }
+    }
+  }
+
+  .VPFeature {
+    .icon {
+      color: var(--vp-c-brand-1);
+      background: var(--vp-c-brand-soft);
+    }
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      fill: none;
+    }
+
+    .title {
+      font-size: 1.125rem;
+    }
+  }
+}

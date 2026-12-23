@@ -9,12 +9,21 @@ export type DocsTheme = DefaultTheme.Config & {
 export function createThemeConfig(editPattern: string): DocsTheme {
   return {
     reportEnvironment,
+    logo: '/caserelay.svg',
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/yisibell/case-relay' },
+    ],
+    footer: {
+      message: 'Released under the MIT License.',
+      copyright: 'Copyright © 2026 Yisibell Hong（伊斯贝尔）',
+    },
     nav: [
       {
         text: '指南',
         activeMatch: '^/guide/',
         items: [
           { text: '项目介绍', link: '/guide/project-overview' },
+          { text: '快速上手', link: '/guide/quick-start' },
           { text: '环境配置', link: '/guide/site-config' },
           { text: '实施方案', link: '/guide/test-plan' },
           { text: '用例格式', link: '/guide/test-case-format' },
@@ -26,6 +35,7 @@ export function createThemeConfig(editPattern: string): DocsTheme {
         text: '用例',
         activeMatch: '^/(cases|tags|categories|archive)/',
         items: [
+          { text: '全部用例', link: '/cases/' },
           { text: '需求验收', link: '/cases/jira/' },
           { text: '稳定回归', link: '/cases/regression/' },
           { text: '标签', link: '/tags/' },

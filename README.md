@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-需要 Node.js ≥ 22.12.0 和 pnpm 9.15.9。
+需要 Node.js ≥ 22.12.0 和 pnpm ≥ 9。
 
 ```bash
 pnpm install
@@ -26,14 +26,16 @@ pnpm docs:dev                          # 启动本地文档站
 
 ### 切换环境
 
-在 [config/env/default.json](config/env/default.json) 设置站点名 `site`，在 [config/env/](config/env/) 下对应的环境文件中设置 `baseURL`。内置环境为 `development`（默认）、`ft`、`pre` 和 `production`，初始均指向 TodoMVC。接入自己的应用时，同步调整用例、定位器和断言。
+在 [config/env/default.json](config/env/default.json) 设置站点名 `site`，在 [config/env/](config/env/) 下对应的环境文件中设置 `baseURL`。四套配置初始均指向 TodoMVC。接入自己的应用时，同步调整用例、定位器和断言。
 
-```bash
-pnpm test:regression --env ft
-pnpm docs:dev --env ft
-```
+| 环境 | 团队用法 | 示例 |
+| --- | --- | --- |
+| `development` | 本地开发、脚本调试与流程演练 | `pnpm test:regression:dev` |
+| `ft` | 本地 AI 需求验收 | `run-case JJSTD-12345 --env ft` |
+| `pre` | 上线前复用需求用例验收候选版本 | `run-case JJSTD-12345 --env pre` |
+| `production` | CI 每日稳定回归 | `pnpm ci:regression:prod` |
 
-文档站只展示当前环境的报告。测试和查看报告时使用相同的 `--env`。详见[环境配置](docs/guide/site-config.md)。
+`run-case` 在 AI Agent 对话中输入，`pnpm` 命令在终端执行。文档站只展示所选环境的报告。开发环境直接运行 `pnpm docs:dev`，其他环境使用 `pnpm docs:dev:ft`、`pnpm docs:dev:pre` 或 `pnpm docs:dev:prod`。详见[环境配置](docs/guide/site-config.md)。
 
 ### 常用命令
 
@@ -46,19 +48,28 @@ pnpm docs:dev --env ft
 | `pnpm cases:run plan --stage regression --platform pc` | 预览 Agent 验收计划和分批结果 |
 | `pnpm cases:check` | 校验用例路径、编号和 Frontmatter |
 | `pnpm test:unit` | 执行 [tests/unit/](tests/unit/) 下的项目单测 |
-| `pnpm lint && pnpm docs:typecheck` | 检查代码规范和 TypeScript 类型 |
+| `pnpm check` | 依次执行 ESLint、类型检查、用例校验和单元测试 |
+| `pnpm reports:clean:all --dry-run` | 预览所有环境的超限报告和附件清理清单 |
+
+`test:regression` 和 `reports:clean` 均支持 `:dev`、`:ft`、`:pre`、`:prod` 后缀。清理命令去掉 `--dry-run` 后会删除清单中的文件。
 
 ## 构建与部署
+
+使用 `pnpm ci:regression:ft` 在测试环境演练回归、报告导出和文档构建。正式环境的每日回归需在团队 CI 中配置定时任务，使用专用账号和隔离数据。直接运行 `pnpm ci:regression` 时沿用 `NODE_ENV`，默认 `development`。
+
+回归失败但报告导出成功时仍会构建，命令保留失败退出码。若本轮报告不完整或导出失败，跳过构建。部署时只使用本轮成功构建的产物。
 
 **构建前会清理工作区中超出保留上限的报告和关联附件。** `reports.maxReports` 按环境和 `caseKey` 生效，开发环境保留最近 5 份，其他环境默认 10 份。可先用 `--dry-run` 检查清单。
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm reports:clean --env production --dry-run
-pnpm docs:build:prod
-pnpm docs:preview --env production
+pnpm exec playwright install --with-deps chromium
+pnpm reports:clean:prod --dry-run
+pnpm ci:regression:prod
 ```
 
+仅构建已有报告时使用 `pnpm docs:build:prod`，完成后运行 `pnpm docs:preview:prod` 预览。预览命令支持 `:dev`、`:ft`、`:pre`、`:prod`，切换环境时请先构建对应环境的文档站。
+
 - **自托管**时，将 `.vitepress/dist/` 发布到静态服务器。部署到子路径时，在对应环境文件中设置 `docs.base`，例如 `/case-relay/`。
-- **GitHub Pages** 在仓库 Settings → Pages 中选择 GitHub Actions。推送到 `main` 或手动触发[部署工作流](.github/workflows/docs.yml)后，CI 执行 `pnpm docs:build:dev`，仅发布开发环境报告。CI 不运行浏览器测试，发布前请检查并提交报告和附件。
+- **GitHub Pages** 在仓库 Settings → Pages 中选择 GitHub Actions。推送到 `main` 或手动触发[部署工作流](.github/workflows/docs.yml)后，CI 执行 `pnpm docs:build:dev`，仅发布开发环境报告。该工作流不运行浏览器测试，发布前请检查并提交报告和附件。
 - **定期清理**由[清理工作流](.github/workflows/clean-reports.yml)每周执行，覆盖所有环境。清理产生的变更会提交到 `main` 并重新部署。

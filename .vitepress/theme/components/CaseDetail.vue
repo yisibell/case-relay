@@ -32,7 +32,7 @@ const feature = computed(() => {
     <header v-if="!footer" class="vp-raw">
       <ElBreadcrumb separator="/" aria-label="用例导航">
         <ElBreadcrumbItem
-          ><a :href="withBase('/cases/')">用例目录</a></ElBreadcrumbItem
+          ><a :href="withBase('/cases/')">全部用例</a></ElBreadcrumbItem
         >
         <ElBreadcrumbItem
           ><a :href="withBase('/cases/' + item.stage + '/')">{{

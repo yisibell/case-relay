@@ -7,10 +7,12 @@
 | 文件 | 用途 |
 | --- | --- |
 | `default.json` | 公共站点名 `site`、文档站 `docs` |
-| `development.json` | 开发环境 |
-| `ft.json` | 测试环境 |
-| `pre.json` | 预发布环境 |
-| `production.json` | 正式环境 |
+| `development.json` | 默认开发环境，供本地调试和流程演练 |
+| `ft.json` | 测试环境，供提测验收、缺陷复测和按需演练完整回归流程 |
+| `pre.json` | 预发布环境，供上线前 AI 验收 |
+| `production.json` | 正式环境，供 CI 每日运行 Playwright 稳定回归 |
+
+这些用途是团队约定。测试阶段与环境独立选择，本地和 CI 均可通过 `--env` 指定目标环境。
 
 新增环境时，在 `config/env/` 中创建同名 JSON 文件并填写 `baseURL`。例如创建 `qa-blue.json` 后运行 `pnpm test:e2e --env qa-blue --list`。`default.json`、`local.json`、`local-*.json` 和 `custom-environment-variables.json` 是保留配置，不能用作环境名。
 
@@ -50,12 +52,12 @@
 在 `config/env/default.json` 的 `docs` 中设置公共标题、描述、部署路径和编辑链接。环境文件只需覆盖有差异的字段。`docs.base` 为部署路径，`docs.editPattern` 为编辑地址模板，保留 `:path` 占位符，留空可隐藏「编辑此页」。
 
 ```sh
-pnpm docs:dev --env ft
+pnpm docs:dev:ft
 pnpm docs:build:dev
 pnpm docs:build:ft
 pnpm docs:build:pre
 pnpm docs:build:prod
-pnpm docs:preview --env production
+pnpm docs:preview:prod
 ```
 
 `docs:dev`、`docs:build` 和 `docs:preview` 均优先使用 `--env`，其次读取 `NODE_ENV`，两者均未设置时使用 `development`。脚本通过 `NODE_CONFIG_ENV` 选择配置，保留 VitePress 自身的运行模式。预览只提供已构建的文件，请传入与构建时相同的环境。
@@ -76,7 +78,7 @@ GitHub Pages 执行 `pnpm docs:build:dev`，加载 `development.json`，只发�
 
 每个环境按完整用例路径独立统计。FT 中同一条用例一天执行 12 次，清理后保留最新 10 份。只有 3 份时，无论多久都保留。已完成批次按明细清理，汇总保留原始统计，移除的链接标为「已清理」。未完成批次、格式异常的记录和其他文档直接引用的报告受保护，实际份数可能超过上限。
 
-先运行 `pnpm reports:clean --env ft --dry-run` 查看清单，确认后去掉 `--dry-run` 执行。将 `--env ft` 换成 `--all` 可处理全部环境。工作流每周一北京时间 03:00 执行全环境清理。
+运行 `pnpm reports:clean:ft --dry-run` 预览 FT 清理清单，或用 `pnpm reports:clean:all --dry-run` 预览所有已配置环境。确认后去掉 `--dry-run` 执行删除。工作流每周一北京时间 03:00 执行全环境清理。
 
 ::: warning 构建会清理工作区
 `pnpm docs:build:ft` 在校验用例后、生成静态站点前，会直接删除 FT 环境中超出数量限制的报告和不再引用的关联附件。其他构建命令只清理各自的目标环境。开发服务与静态预览不执行清理。
@@ -91,20 +93,36 @@ GitHub Pages 执行 `pnpm docs:build:dev`，加载 `development.json`，只发�
 先填写目标环境的 `baseURL`。以下示例适用于 PowerShell、macOS 和 Linux。`--env ft` 和 `--env=ft` 等效，参数仅对本次命令生效。
 
 ```sh
-pnpm cases:new regression/tasks/edit "修改待办标题" --env ft
-pnpm cases:run plan --stage regression --env ft
-pnpm test:e2e:pre
+pnpm cases:new jira/JJSTD-12345 "修改待办标题"
+pnpm cases:run plan JJSTD-12345 --env ft
+pnpm cases:run plan JJSTD-12345 --env pre
 ```
 
-Playwright 快捷命令 `pnpm test:e2e:pre` 等同于 `pnpm test:e2e --env pre`。后缀 `dev`、`ft`、`pre`、`prod` 分别对应开发、测试、预发布和正式环境。可追加 Playwright 参数，例如 `pnpm test:e2e:ft --list` 只列出测试。
+| 环境 | 本地启动 | 构建文档 | 本地预览 | 回归、导出与构建 |
+| --- | --- | --- | --- | --- |
+| 开发 | `pnpm docs:dev` | `pnpm docs:build:dev` | `pnpm docs:preview:dev` | `pnpm ci:regression:dev` |
+| 测试 | `pnpm docs:dev:ft` | `pnpm docs:build:ft` | `pnpm docs:preview:ft` | `pnpm ci:regression:ft` |
+| 预发布 | `pnpm docs:dev:pre` | `pnpm docs:build:pre` | `pnpm docs:preview:pre` | `pnpm ci:regression:pre` |
+| 正式 | `pnpm docs:dev:prod` | `pnpm docs:build:prod` | `pnpm docs:preview:prod` | `pnpm ci:regression:prod` |
 
-`pnpm test:regression --env ft` 只运行测试环境的稳定回归，并自动导出本轮报告。使用 `pnpm test:e2e` 时，`TEST_STAGE` 单独控制 Playwright 测试阶段，可选 `jira` 或 `regression`，省略时执行两个阶段。批次创建后，`resume` 和 `record` 自动使用原任务环境，不允许改用其他环境。
+`pnpm docs:dev` 沿用 `NODE_ENV`，未设置时使用 `development`。若终端已指定其他环境，可用 `pnpm docs:dev --env development` 切回开发环境。
+
+只需执行回归并导出报告时，使用 `test:regression`。它与 `ci:regression`、`test:e2e` 和 `reports:clean` 使用相同的环境后缀。
+
+| 环境 | 回归并导出报告 | 预览清理清单 |
+| --- | --- | --- |
+| 开发 | `pnpm test:regression:dev` | `pnpm reports:clean:dev --dry-run` |
+| 测试 | `pnpm test:regression:ft` | `pnpm reports:clean:ft --dry-run` |
+| 预发布 | `pnpm test:regression:pre` | `pnpm reports:clean:pre --dry-run` |
+| 正式 | `pnpm test:regression:prod` | `pnpm reports:clean:prod --dry-run` |
+
+可追加 Playwright 参数，例如 `pnpm test:regression:ft --list` 只列出 FT 回归用例。使用 `pnpm test:e2e` 时，`TEST_STAGE` 单独控制 Playwright 测试阶段，可选 `jira` 或 `regression`，省略时执行两个阶段。批次创建后，`resume` 和 `record` 自动使用原任务环境，不允许改用其他环境。
 
 ## 目录结构
 
 各环境共用 `docs/cases/`。执行时自动创建 `docs/reports/env/<环境>/`，按 `jira/`、`regression/` 和 `batches/` 保存用例报告和批量汇总。Playwright 与 Midscene 的原始附件分别存放在 `docs/public/playwright-reports/<环境>/` 和 `docs/public/midscene-reports/<环境>/`。
 
-例如，执行 FT 回归后，使用 `pnpm docs:dev --env ft` 查看报告。构建时只发布所选环境的报告和附件。预览读取最近一次构建产物，切换环境时先执行对应构建命令，例如 `pnpm docs:build:pre` 后再运行 `pnpm docs:preview --env pre`。
+例如，执行 FT 回归后，使用 `pnpm docs:dev:ft` 查看报告。构建时只发布所选环境的报告和附件。预览读取最近一次构建产物，切换环境时先执行对应构建命令，例如 `pnpm docs:build:pre` 后再运行 `pnpm docs:preview:pre`。
 
 - `pnpm cases:new` 默认创建适用于所有环境的用例。显式传入 `--env ft` 才会写入 `environments: [ft]`，仅限制 `run-case`，不影响 Playwright。
 - 使用验收 Skill 时可以显式指定环境，例如 `run-case jira/JJSTD-12345/CASE-0001 pre`。执行前核对用例适用范围。
