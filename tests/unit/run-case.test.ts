@@ -1,4 +1,4 @@
-import { markdown } from '../../scripts/frontmatter.ts'
+import { markdown } from '@@/scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import {
   existsSync,
@@ -12,8 +12,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 
-import { plan } from '../../scripts/cases/plan.ts'
-import { runCommand } from '../../scripts/cases/run.ts'
+import { plan } from '@@/scripts/cases/plan.ts'
+import { runCommand } from '@@/scripts/cases/run.ts'
 
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'case-relay-'))
@@ -67,6 +67,42 @@ test('选择器组合、完整路径去重与同号歧义', (t) => {
     assert.throws(() => select(...args))
   assert.equal(existsSync(join(root, '.case-runs')), false)
 })
+test('平台筛选支持双端，省略平台保留未标注用例，每条只执行一次', (t) => {
+  const { root, write } = fixture(t)
+  const a = 'jira/TODO-1/CASE-0001'
+  const b = 'jira/TODO-2/CASE-0001'
+  const set = (key: string, platforms: unknown) =>
+    write(
+      'docs/cases/' + key + '.md',
+      markdown({ title: '测试', tags: ['编辑'], platforms }),
+    )
+  set(a, ['pc', 'mb'])
+  set(b, ['mb'])
+  const select = (...args: string[]) => plan(root, args, 'development').items
+  assert.deepEqual(
+    select('all').map((i) => i.platform),
+    ['pc', 'mb', undefined, undefined],
+  )
+  assert.deepEqual(
+    select('--platform', 'mb').map((i) => i.platform),
+    ['mb', 'mb'],
+  )
+  assert.deepEqual(
+    select('CASE-0001', '--tag', '编辑', '--platform', 'pc').map((i) => i.key),
+    [a],
+  )
+  assert.throws(() => select('regression', '--platform', 'pc'))
+  assert.throws(() => select('--platform', 'mobile'), /platform/)
+  assert.throws(
+    () => select('--platform', 'pc', '--platform', 'mb'),
+    /platform/,
+  )
+  for (const invalid of ['pc', ['other']]) {
+    set(b, invalid)
+    assert.throws(() => select('all'), /platforms/)
+  }
+})
+
 test('按环境跳过受限用例后再分批，指定不适用的用例时提示原因', async (t) => {
   const { root, write } = fixture(t)
   const key = 'jira/TODO-1/CASE-0001'
@@ -108,6 +144,10 @@ test('批次切换、中断恢复、逐条校验和汇总', async (t) => {
     if (!('pending' in result)) throw new Error('缺少当前批次')
     return result
   }
+  write(
+    'docs/cases/jira/TODO-1/CASE-0001.md',
+    markdown({ title: '测试', platforms: ['mb'] }),
+  )
   const run = await cmd('start', 'all', '--batch-size', '2')
   const { id } = run
   assert.equal(run.summary, `docs/reports/env/development/batches/${id}.md`)
@@ -124,9 +164,11 @@ test('批次切换、中断恢复、逐条校验和汇总', async (t) => {
     assert.equal(current.total, 4)
     assert.equal(current.batch, Math.floor(i / 2) + 1)
     assert.equal(current.completed, i)
-    const { key, report } = current.pending[0]
+    const { key, report, platform } = current.pending[0]
+    if (i === 0) assert.equal(platform, 'mb')
     const record = () => cmd('record', id, key)
     const fields = {
+      platform,
       site: run.site,
       environment: run.environment,
       batchId: id,
@@ -147,6 +189,8 @@ test('批次切换、中断恢复、逐条校验和汇总', async (t) => {
       ],
     }
     for (const invalid of [
+      { platform: 'other' },
+      ...(platform ? [{ platform: 'pc' }, { platform: undefined }] : []),
       { environment: '错误' },
       { caseKey: key + '1' },
       { batchId: 'other' },

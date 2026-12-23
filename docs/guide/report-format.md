@@ -20,6 +20,7 @@ CaseRelay 在执行后自动生成报告。接入新的执行工具时，按下�
 | --- | --- | --- |
 | `title` | 字符串 | 本次执行的用例标题 |
 | `caseKey` | 字符串 | 完整用例标识，与文件路径一致。详情页据此生成测试阶段和用例链接 |
+| `platform` | 字符串 | 单次执行的目标平台，`pc` 或 `mb`。验收明细须与任务中的平台一致，指定平台的批量汇总也会记录。历史报告和未指定平台时可省略 |
 | `site`、`environment` | 字符串 | 实际站点和环境，环境名与报告目录一致 |
 | `executedAt` | 字符串 | 带时区的 ISO 8601 时间，页面转换为北京时间 |
 | `tool` | 字符串 | 实际执行工具，例如 `Ego Lite` 或 `Playwright` |
@@ -38,6 +39,7 @@ caseKey: regression/tasks/edit/CASE-0017
 batchId: '2026-12-22_064220_123abcde'
 site: todomvc
 environment: development
+platform: pc
 executedAt: '2026-12-22T06:42:20Z'
 tool: Ego Lite
 status: FAIL
@@ -73,7 +75,7 @@ steps:
 
 ## 脚本报告
 
-执行 `pnpm test:e2e:dev` 后，在下一轮覆盖测试产物前运行 `pnpm reports:playwright`。导出脚本通过测试注解中的 `caseKey` 关联用例。跳过的测试不生成单条明细。
+稳定回归使用 `pnpm test:regression` 自动导出报告。单独执行 `pnpm test:e2e:dev` 后，在下一轮覆盖测试产物前运行 `pnpm reports:playwright`。导出脚本通过测试注解中的 `caseKey` 关联用例。跳过的测试不生成单条明细。
 
 | 字段 | 来源 |
 | --- | --- |

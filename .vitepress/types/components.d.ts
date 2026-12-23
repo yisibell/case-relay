@@ -17,6 +17,7 @@ declare module 'vue' {
     CaseJiraReference: typeof import('./../theme/components/CaseJiraReference.vue')['default']
     CaseKeyCopy: typeof import('./../theme/components/CaseKeyCopy.vue')['default']
     CaseMetadata: typeof import('./../theme/components/CaseMetadata.vue')['default']
+    CasePlatforms: typeof import('./../theme/components/CasePlatforms.vue')['default']
     CaseStageList: typeof import('./../theme/components/CaseStageList.vue')['default']
     ElAlert: typeof import('element-plus/es/components/alert/index.mjs')['ElAlert']
     ElBreadcrumb: typeof import('element-plus/es/components/breadcrumb/index.mjs')['ElBreadcrumb']

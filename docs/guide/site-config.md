@@ -98,7 +98,7 @@ pnpm test:e2e:pre
 
 Playwright 快捷命令 `pnpm test:e2e:pre` 等同于 `pnpm test:e2e --env pre`。后缀 `dev`、`ft`、`pre`、`prod` 分别对应开发、测试、预发布和正式环境。可追加 Playwright 参数，例如 `pnpm test:e2e:ft --list` 只列出测试。
 
-`TEST_STAGE` 单独控制 Playwright 测试阶段，可选 `jira` 或 `regression`，省略时执行两个阶段。批次创建后，`resume` 和 `record` 自动使用原任务环境，不允许改用其他环境。
+`pnpm test:regression --env ft` 只运行测试环境的稳定回归，并自动导出本轮报告。使用 `pnpm test:e2e` 时，`TEST_STAGE` 单独控制 Playwright 测试阶段，可选 `jira` 或 `regression`，省略时执行两个阶段。批次创建后，`resume` 和 `record` 自动使用原任务环境，不允许改用其他环境。
 
 ## 目录结构
 

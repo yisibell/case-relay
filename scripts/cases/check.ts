@@ -8,10 +8,14 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import minimist from 'minimist'
-import { resolveTarget } from '../../config/test-target.ts'
+import { resolveTarget } from '@@/config/test-target.ts'
 
-import { markdown, readFrontmatter } from '../frontmatter.ts'
-import { readCaseFrontmatter } from '../../.vitepress/shared/case-frontmatter.ts'
+import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
+import {
+  readCaseFrontmatter,
+  readPlatforms,
+  type Platform,
+} from '@/shared/case-frontmatter.ts'
 
 const root = process.cwd()
 const casesDir = join(root, 'docs/cases')
@@ -80,6 +84,7 @@ function createCase(
   directory: string,
   title: string,
   restrictEnvironment: boolean,
+  platforms: Platform[],
 ) {
   const environment = restrictEnvironment
     ? resolveTarget().environment
@@ -113,10 +118,11 @@ function createCase(
       markdown(
         {
           title,
+          summary: '',
+          platforms,
           category: stage === 'regression' ? category : 'tasks',
           tags: [],
           createdAt,
-          summary: '',
           ...(environment ? { environments: [environment] } : {}),
         },
         `## 测试目标
@@ -159,7 +165,7 @@ function createCase(
 function run() {
   const args = minimist(process.argv.slice(2), {
     boolean: 'new',
-    string: ['_', 'env'],
+    string: ['_', 'env', 'platform'],
   })
   const [directory, title] = args._
 
@@ -173,12 +179,18 @@ function run() {
       /[\r\n]/.test(title))
   ) {
     throw new Error(
-      '用法：pnpm cases:new <jira/Jira编号 或 regression/业务功能/子功能> "<用例标题>"',
+      '用法：pnpm cases:new <jira/Jira编号 或 regression/业务功能/子功能> "<用例标题>" [--platform pc|mb]',
     )
   }
 
   if (args.new && typeof directory === 'string' && typeof title === 'string') {
-    createCase(directory, title.trim(), args.env !== undefined)
+    const selected = args.platform ?? 'pc'
+    createCase(
+      directory,
+      title.trim(),
+      args.env !== undefined,
+      readPlatforms(Array.isArray(selected) ? selected : [selected]),
+    )
   } else {
     const { errors, count } = checkCases()
     if (errors.length) {

@@ -1,3 +1,17 @@
+export const platforms = ['pc', 'mb'] as const
+export type Platform = (typeof platforms)[number]
+
+export function isPlatform(value: unknown): value is Platform {
+  return value === 'pc' || value === 'mb'
+}
+
+export function readPlatforms(value: unknown): Platform[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every(isPlatform))
+    throw new Error('platforms 应为数组，仅支持 pc 和 mb')
+  return platforms.filter((platform) => value.includes(platform))
+}
+
 function readText(value: unknown): string | undefined {
   return typeof value === 'string' ? value.trim() || undefined : undefined
 }
@@ -24,6 +38,7 @@ export function readCaseFrontmatter(
   return {
     title,
     environments,
+    platforms: readPlatforms(frontmatter.platforms),
     jiraId: jiraId && /^[A-Z][A-Z0-9_]*-\d+$/.test(jiraId) ? jiraId : undefined,
     category: category ?? 'unclassified',
     tags: [

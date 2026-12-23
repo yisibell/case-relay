@@ -1,4 +1,4 @@
-import { markdown, readFrontmatter } from '../frontmatter.ts'
+import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
 import {
   access,
   cp,
@@ -14,8 +14,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { JSONReport } from '@playwright/test/reporter'
 import minimist from 'minimist'
-import { validName } from '../../config/test-target.ts'
-import type { PlaywrightRun } from '../../.vitepress/shared/playwright-report.ts'
+import { validName } from '@@/config/test-target.ts'
+import type { PlaywrightRun } from '@/shared/playwright-report.ts'
 
 const usage = '用法：pnpm reports:playwright'
 

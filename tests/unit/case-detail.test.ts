@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { markdown, readFrontmatter } from '../../scripts/frontmatter.ts'
-import { readCaseFrontmatter } from '../../.vitepress/shared/case-frontmatter.ts'
+import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
+import { readCaseFrontmatter } from '@/shared/case-frontmatter.ts'
 test('正文标题、环境和 YAML 分隔线不影响用例元数据', () => {
   const fields = {
     title: '修改: #1',

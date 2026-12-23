@@ -35,6 +35,7 @@
     "cases:check": "tsx scripts/cases/check.ts",
     "cases:new": "tsx scripts/cases/new.ts",
     "test:e2e": "tsx scripts/tests/e2e.ts",
+    "test:regression": "tsx scripts/tests/regression.ts",
     "test:unit": "tsx scripts/tests/unit.ts",
     "test:e2e:dev": "pnpm test:e2e --env development",
     "test:e2e:ft": "pnpm test:e2e --env ft",

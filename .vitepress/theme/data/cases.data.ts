@@ -1,7 +1,10 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createContentLoader, getGitTimestamp } from 'vitepress'
-import { readCaseFrontmatter } from '../../shared/case-frontmatter.ts'
+import {
+  readCaseFrontmatter,
+  type Platform,
+} from '../../shared/case-frontmatter.ts'
 import { getFileModifiedTime } from '../../shared/document-timestamps.ts'
 
 interface TestCase {
@@ -13,6 +16,7 @@ interface TestCase {
   url: string
   category: string
   tags: string[]
+  platforms: Platform[]
   createdAt?: string
   lastUpdated?: number
   jiraId?: string

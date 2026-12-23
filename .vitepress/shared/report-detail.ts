@@ -1,3 +1,4 @@
+import { isPlatform } from './case-frontmatter.ts'
 export interface ReportStep {
   action: string
   expected: string
@@ -126,6 +127,7 @@ export function readReport(fields: Record<string, unknown>, path: string) {
     failure: typeof failureReason === 'string' ? failureReason : undefined,
     actions,
     steps,
+    platform: isPlatform(fields.platform) ? fields.platform : undefined,
     testLocation:
       typeof fields.testLocation === 'string' ? fields.testLocation : undefined,
     stage: key?.split('/')[0] ?? 'batches',

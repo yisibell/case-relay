@@ -1,4 +1,4 @@
-import { readFrontmatter } from '../../scripts/frontmatter.ts'
+import { readFrontmatter } from '@@/scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -39,6 +39,7 @@ function fixture(t: TestContext) {
         cwd: dir,
         env: {
           ...process.env,
+          TSX_TSCONFIG_PATH: join(process.cwd(), 'tsconfig.json'),
           NODE_CONFIG_DIR: dir,
           NODE_ENV: nodeEnv,
           NODE_CONFIG_ENV: 'production',
@@ -60,6 +61,7 @@ test('新建用例入口保留标题和目录，并将指定环境写入 Markdow
   const file = readFileSync(join(cases, 'CASE-0002.md'), 'utf8')
   assert.equal(readFrontmatter(file).title, '编辑 Todo 标题')
   assert.equal(readFrontmatter(file).summary, '')
+  assert.deepEqual(readFrontmatter(file).platforms, ['pc'])
   assert.deepEqual(
     [...file.matchAll(/^## (.+)$/gm)].map((match) => match[1]),
     [
@@ -75,6 +77,24 @@ test('新建用例入口保留标题和目录，并将指定环境写入 Markdow
   assert.match(file, /## 操作步骤\n\n1\. /)
   assert.match(file, /## 预期结果\n\n1\. /)
   assert.deepEqual(readFrontmatter(file).environments, ['ft'])
+})
+
+test('新建用例支持 MB、双端，拒绝未知平台', (t) => {
+  const { run, cases } = fixture(t)
+  const args = ['cases/new.ts', 'regression/tasks/edit', '标题', '--platform']
+  for (const [id, flags, expected] of [
+    ['0002', ['mb'], ['mb']],
+    ['0003', ['mb', '--platform', 'pc'], ['pc', 'mb']],
+  ] as const) {
+    const result = run([...args, ...flags], 'development')
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(
+      readFrontmatter(readFileSync(join(cases, 'CASE-' + id + '.md'), 'utf8'))
+        .platforms,
+      expected,
+    )
+  }
+  assert.notEqual(run([...args, 'other'], 'development').status, 0)
 })
 
 test('新建用例默认适用全部环境，不继承 NODE_ENV 限制', (t) => {

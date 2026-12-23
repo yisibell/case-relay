@@ -6,6 +6,8 @@
 
 正文可补充复现入口、快照及脱敏数据。页面从 Frontmatter 自动展示标题和关联用例。运行工具维护 `docs/reports/env/<环境>/batches/<运行编号>.md`，发布前检查内容和附件。
 
+当 `pending[0].platform` 有值时，明细的 `platform` 必须与其一致（`pc` 或 `mb`）。移动端在证据中注明设备或模拟方式，若无法满足则写明阻塞条件。
+
 ## 取证要求
 
 - 对每条用例记录断言、实际值和对应证据。对决定结果的关键信息，保存执行当时的截图或可定位到控件与字段的页面快照摘录。一次采集可以覆盖多条断言。新增待办时，证据应显示标题、复选框状态和剩余计数，初始为空等关键前置状态也在当时记录。
@@ -21,6 +23,7 @@ caseKey: regression/tasks/create/CASE-0014
 batchId: '2026-12-20_171130_123abcde'
 site: todomvc
 environment: development
+platform: pc
 executedAt: '2026-12-20T17:11:30+08:00'
 tool: Ego Lite
 status: BLOCKED

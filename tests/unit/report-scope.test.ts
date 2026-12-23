@@ -1,4 +1,4 @@
-import { markdown } from '../../scripts/frontmatter.ts'
+import { markdown } from '@@/scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, rm, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -8,7 +8,7 @@ import {
   allowReportRequest,
   copyPublicAssets,
   reportEnvironment,
-} from '../../.vitepress/shared/report-scope.ts'
+} from '@/shared/report-scope.ts'
 
 test('开发服务保留共享入口，只允许当前环境的报告及附件', () => {
   const allowed = (url: string) => allowReportRequest(url, 'site', 'ft')
