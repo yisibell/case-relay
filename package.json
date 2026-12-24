@@ -1,7 +1,7 @@
 {
   "name": "case-relay",
   "version": "1.0.0",
-  "description": "",
+  "description": "An end-to-end web testing template with Markdown test cases, AI-assisted acceptance testing, automated Playwright regression tests, and per-environment test reports.",
   "private": true,
   "author": {
     "name": "yisibell",
@@ -10,9 +10,16 @@
   "type": "module",
   "keywords": [
     "e2e",
+    "test-automation",
+    "acceptance-testing",
+    "regression-testing",
+    "test-case-management",
+    "test-reporting",
+    "ai-agent",
     "playwright",
     "ego-lite",
-    "agent"
+    "markdown",
+    "vitepress"
   ],
   "repository": {
     "type": "git",
@@ -71,39 +78,39 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "config": "^5.0.1"
+    "@midscene/core": "1.20.1",
+    "config": "^5.0.1",
+    "element-plus": "^2.14.10",
+    "execa": "^10.2.1",
+    "image-size": "^2.4.0",
+    "minimist": "^1.2.8",
+    "vue": "^3.5.48",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@midscene/core": "1.20.1",
     "@playwright/test": "^1.66.1",
     "@types/minimist": "^1.2.5",
-    "@types/node": "^22",
+    "@types/node": "^22.20.8",
     "cross-env": "^10.1.0",
     "cz-conventional-changelog": "^6.1.3",
-    "element-plus": "^2",
     "eslint": "^10.17.0",
     "eslint-plugin-format": "^2.0.1",
-    "eslint-plugin-vue": "^10",
-    "execa": "^10.2.1",
+    "eslint-plugin-vue": "^10.13.0",
     "husky": "^9.1.7",
-    "image-size": "^2.4.0",
-    "jiti": "^2",
+    "jiti": "^2.7.0",
     "lint-staged": "^17.7.1",
     "mermaid": "^13.0.0",
-    "minimist": "^1.2.8",
     "sass": "^1.109.0",
     "tsx": "^4.23.16",
     "typescript": "~5.8.3",
-    "typescript-eslint": "^8",
+    "typescript-eslint": "^8.76.0",
     "unplugin-auto-import": "^21.1.0",
     "unplugin-vue-components": "^32.1.0",
     "vite": "8.4.4",
     "vitepress": "2.0.0-alpha.21",
-    "vue": "^3.5",
-    "vue-eslint-parser": "^10",
-    "vue-tsc": "~2.2.12",
-    "yaml": "2"
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "~2.2.12"
   },
   "engines": {
     "node": ">=22.12.0",

@@ -1,8 +1,13 @@
 # CaseRelay
 
-基于 TypeScript、Playwright 和 VitePress 的端到端测试模板。用 Markdown 管理用例，用 Playwright 执行稳定回归，在静态文档站查看执行结果、断言和截图。内置 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 示例。
+基于 TypeScript、Playwright 和 VitePress 的 Web 端到端测试模板，内置 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 示例。
 
-[在线示例](https://yisibell.github.io/case-relay/) · [用例格式](docs/guide/test-case-format.md) · [报告格式](docs/guide/report-format.md) · [编写用例](docs/skills/write.md) · [执行用例](docs/skills/run.md) · [MIT](LICENSE)
+## 特性
+
+- **用例管理**　用 Markdown 编写用例，按阶段、平台、分类和标签筛选。
+- **AI 验收**　从 Jira 或 PRD 生成用例，支持批量执行和断点续跑。
+- **自动回归**　一条命令运行 Playwright 回归测试并导出报告。
+- **报告追溯**　按环境归档报告，从用例查看历次执行结果、断言和截图。
 
 ## 快速开始
 
