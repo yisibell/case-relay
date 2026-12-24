@@ -1,6 +1,7 @@
 ---
 sidebar: false
 aside: false
+pageClass: case-home
 prev: false
 next: false
 lastUpdated: false

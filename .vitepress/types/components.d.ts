@@ -36,8 +36,6 @@ declare module 'vue' {
     ElTable: typeof import('element-plus/es/components/table/index.mjs')['ElTable']
     ElTableColumn: typeof import('element-plus/es/components/table/index.mjs')['ElTableColumn']
     ElTag: typeof import('element-plus/es/components/tag/index.mjs')['ElTag']
-    ElTimeline: typeof import('element-plus/es/components/timeline/index.mjs')['ElTimeline']
-    ElTimelineItem: typeof import('element-plus/es/components/timeline/index.mjs')['ElTimelineItem']
     ElTooltip: typeof import('element-plus/es/components/tooltip/index.mjs')['ElTooltip']
     ReportDetail: typeof import('./../theme/components/ReportDetail.vue')['default']
     ReportList: typeof import('./../theme/components/ReportList.vue')['default']

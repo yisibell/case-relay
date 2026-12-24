@@ -163,14 +163,9 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 </script>
 
 <template>
-  <section
-    ref="list"
-    class="case-catalog"
-    :class="{ 'vp-raw': mode !== 'archive' }"
-    aria-label="测试用例列表"
-  >
+  <section ref="list" class="case-catalog vp-raw" aria-label="测试用例列表">
     <div
-      class="case-filters vp-raw"
+      class="case-filters"
       :class="{
         'all-stages': mode === 'all' && !stage,
         'stage-filters': stage,
@@ -257,6 +252,9 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
           "
         />
       </template>
+      <span v-if="mode === 'archive'" class="archive-count" aria-live="polite">
+        共 {{ matching.length }} 条用例
+      </span>
     </div>
     <div
       v-if="mode === 'tags' || mode === 'categories'"
@@ -307,7 +305,7 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
         >{{ stage === 'jira' ? '需求验收报告' : '稳定回归报告' }} →</a
       >
     </div>
-    <p v-else class="case-count" aria-live="polite">
+    <p v-else-if="mode !== 'archive'" class="case-count" aria-live="polite">
       {{ matching.length }} 条用例
     </p>
     <CaseArchive v-if="mode === 'archive'" :items="pageItems" />
@@ -397,9 +395,9 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
     }
   }
 
-  @container (min-width: 820px) {
+  @container (min-width: 680px) {
     &.stage-filters {
-      grid-template-columns: 0.8fr 1fr 1.1fr 1.3fr;
+      grid-template-columns: 0.8fr 1fr 1.1fr minmax(210px, 1.3fr);
     }
   }
 
@@ -415,8 +413,16 @@ onUnmounted(() => window.removeEventListener('popstate', readQuery))
 }
 
 .case-filters.platform-only {
-  grid-template-columns: minmax(0, 180px);
+  grid-template-columns: minmax(0, 180px) auto;
+  align-items: center;
   margin-bottom: 14px;
+}
+
+.archive-count {
+  justify-self: end;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .stage-count {

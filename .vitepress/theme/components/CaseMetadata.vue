@@ -55,16 +55,29 @@ const formattedUpdate = computed(() =>
       {{ theme.lastUpdated?.text || '最后更新' }}
       <time :datetime="updatedAt.toISOString()">{{ formattedUpdate }}</time>
     </span>
-    <span
-      >分类
-      <a
-        :href="
-          withBase(`/categories/?category=${encodeURIComponent(category)}`)
-        "
-        target="_self"
-        >{{ category }}</a
-      ></span
+    <a
+      class="category-link"
+      :href="withBase(`/categories/?category=${encodeURIComponent(category)}`)"
+      :aria-label="'查看分类 ' + category"
+      :title="'查看分类 ' + category"
+      target="_self"
     >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.3"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3L8 5h5A1.5 1.5 0 0 1 14.5 6.5V12a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12Z"
+        />
+      </svg>
+      <span>{{ category }}</span>
+    </a>
   </div>
 </template>
 
@@ -77,8 +90,29 @@ const formattedUpdate = computed(() =>
   color: var(--vp-c-text-2);
   font-size: 13px;
 
-  a {
-    color: var(--vp-c-brand-1);
+  .category-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 0 7px;
+    border-radius: 5px;
+    background: var(--vp-c-default-soft);
+    color: var(--vp-c-text-2);
+    font-size: 12px;
+    line-height: 20px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    svg {
+      flex: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--vp-c-brand-soft);
+      color: var(--vp-c-brand-1);
+    }
   }
 }
 

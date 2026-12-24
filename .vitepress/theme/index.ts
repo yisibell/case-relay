@@ -4,6 +4,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import '@/theme/styles/mermaid.scss'
 import '@/theme/styles/home.scss'
+import '@/theme/styles/guide.scss'
 import '@/theme/styles/pagination.scss'
 
 export default {

@@ -30,7 +30,7 @@
 
 **怎么用**
 
-确认 Agent 能访问仓库并通过 `ego-browser` 连接 Ego Lite。在对话中输入 Skill 名和执行范围。每轮只使用一个环境。可以在末尾写 `ft`，也可以用 `--env ft` 明确指定。测试环境使用 `--env ft`，预发布环境使用 `--env pre`。省略时沿用 `NODE_ENV`，未设置时使用 `development`。以下 TodoMVC 示例可直接使用默认开发环境。详见[站点配置](site-config.md)。生产环境须明确指定并授权。
+确认 Agent 能访问仓库并通过 `ego-browser` 连接 Ego Lite。在对话中输入 Skill 名和执行范围。每轮只使用一个环境。可以在末尾写 `ft`，也可以用 `--env ft` 明确指定。测试环境使用 `--env ft`，预发布环境使用 `--env pre`。省略时沿用 `NODE_ENV`，未设置时使用 `development`。以下 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 示例可直接使用默认开发环境。详见[站点配置](site-config.md)。生产环境须明确指定并授权。
 
 测试人员在本地分别发起两轮验收。提测时输入 `run-case JJSTD-12345 --env ft`，发布前输入 `run-case JJSTD-12345 --env pre`。两轮复用同一目录的需求用例，分别筛选适用环境并保存报告。切换环境时新建任务，续跑只会恢复原环境。
 

@@ -12,6 +12,11 @@ export const transformPageData: UserConfig['transformPageData'] = (
   page,
   { siteConfig },
 ) => {
+  if (page.relativePath.startsWith('guide/')) {
+    page.frontmatter.pageClass = [page.frontmatter.pageClass, 'guide-page']
+      .filter(Boolean)
+      .join(' ')
+  }
   const type = detailType(page.relativePath)
   if (type) {
     Object.assign(page.frontmatter, {

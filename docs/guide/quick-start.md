@@ -13,7 +13,7 @@ CaseRelay 内置了 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 示例。�
 
 - [Node.js](https://nodejs.org/) 22.12.0 或更高版本
 - [pnpm](https://pnpm.io/zh/installation) 9 或更高版本
-- 能访问 TodoMVC 演示站点的网络环境
+- 能访问 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 演示站点的网络环境
 
 在项目根目录打开终端，安装依赖。
 

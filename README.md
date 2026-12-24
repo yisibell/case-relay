@@ -1,6 +1,6 @@
 # CaseRelay
 
-基于 TypeScript、Playwright 和 VitePress 的端到端测试模板。用 Markdown 管理用例，用 Playwright 执行稳定回归，在静态文档站查看执行结果、断言和截图。内置 TodoMVC 示例。
+基于 TypeScript、Playwright 和 VitePress 的端到端测试模板。用 Markdown 管理用例，用 Playwright 执行稳定回归，在静态文档站查看执行结果、断言和截图。内置 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 示例。
 
 [在线示例](https://yisibell.github.io/case-relay/) · [用例格式](docs/guide/test-case-format.md) · [报告格式](docs/guide/report-format.md) · [Skill 使用](docs/guide/skills.md) · [MIT](LICENSE)
 
@@ -26,7 +26,7 @@ pnpm docs:dev                          # 启动本地文档站
 
 ### 切换环境
 
-在 [config/env/default.json](config/env/default.json) 设置站点名 `site`，在 [config/env/](config/env/) 下对应的环境文件中设置 `baseURL`。四套配置初始均指向 TodoMVC。接入自己的应用时，同步调整用例、定位器和断言。
+在 [config/env/default.json](config/env/default.json) 设置站点名 `site`，在 [config/env/](config/env/) 下对应的环境文件中设置 `baseURL`。四套配置初始均指向 [TodoMVC](https://demo.playwright.dev/todomvc/#/)。接入自己的应用时，同步调整用例、定位器和断言。
 
 | 环境 | 团队用法 | 示例 |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ CaseRelay 是一个面向 Web 应用的**端到端测试模板**。它把 Markdo
 
 ### 需求验收
 
-假设你正在验收 TodoMVC 的一项新需求。用户双击待办标题后可以编辑，按 Enter 保存，按 Escape 取消。除了检查标题有没有变化，还要确认编辑操作不会新增待办，也不会改变完成状态。
+假设你正在验收 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 的一项新需求。用户双击待办标题后可以编辑，按 Enter 保存，按 Escape 取消。除了检查标题有没有变化，还要确认编辑操作不会新增待办，也不会改变完成状态。
 
 测试人员可以用 [Skill](skills.md) 根据 Jira 需求和 PRD 生成 Markdown 用例，审核预期结果后，让 AI Agent 通过 Ego Lite 操作浏览器，逐步核对页面并保留证据。
 
