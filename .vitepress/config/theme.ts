@@ -28,7 +28,14 @@ export function createThemeConfig(editPattern: string): DocsTheme {
           { text: '实施方案', link: '/guide/test-plan' },
           { text: '用例格式', link: '/guide/test-case-format' },
           { text: '报告格式', link: '/guide/report-format' },
-          { text: 'Skill使用', link: '/guide/skills' },
+        ],
+      },
+      {
+        text: 'Skills',
+        activeMatch: '^/skills/',
+        items: [
+          { text: '编写用例', link: '/skills/write' },
+          { text: '执行用例', link: '/skills/run' },
         ],
       },
       {

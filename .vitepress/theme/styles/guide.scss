@@ -1,3 +1,7 @@
 .guide-page .vp-doc table tr > :is(th, td):first-child {
   white-space: nowrap;
 }
+
+.guide-page .vp-doc td:not(:first-child) code {
+  overflow-wrap: anywhere;
+}

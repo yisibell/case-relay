@@ -35,7 +35,45 @@ pnpm docs:dev:ft
 
 ## 需求验收
 
-选用支持 Skill 和本地命令的 AI Agent，例如 Codex、WorkBuddy 或 Cursor。安装并启动 Ego Lite，确认 Agent 能通过外部 Skill `ego-browser` 操作浏览器，并能加载项目内置的 `run-case`。
+选用支持 Skill 和本地命令的 AI Agent，例如 Codex、WorkBuddy 或 Cursor。项目内置的 `run-case` 负责安排用例和记录结果，`ego-browser` Skill 负责指导 Agent 操作 Ego Lite 浏览器。只跑 Playwright 的读者可直接跳到[稳定回归](#稳定回归)。
+
+### 安装工具
+
+1. 打开 [Ego Lite 官网](https://lite.ego.app/)，下载适用于 Windows 或 macOS 的安装包。安装后启动浏览器，完成首次设置。
+2. 重新打开终端，运行以下命令。看到浏览器操作指南，说明当前终端已能调用 Ego Lite。
+
+   ```bash
+   ego-browser skill
+   ```
+
+3. 在 Agent 中打开 CaseRelay 项目根目录，检查是否已有 `ego-browser` Skill。Ego Lite 通常会自动安装它，已有时可直接跳到[验证连接](#验证连接)。
+
+::: tip 使用 Codex？
+安装 Ego Lite 后，也可以在 Codex 的「插件市场」搜索 `ego`，选择由 **citrolabs** 发布的插件，点击「安装」。插件已包含 `ego-browser` Skill，无需再运行下方的手动安装命令。
+:::
+
+::: details 找不到命令或 Skill 怎么办？
+如果终端提示找不到 `ego-browser` 命令，先确认已完成 Ego Lite 的首次设置，再重开终端。macOS 用户还可检查 `~/.local/bin` 是否在 `PATH` 中。
+
+如果命令可用，但 Agent 找不到 `ego-browser` Skill，在终端运行以下命令，按提示选择使用的 Agent。安装后重新打开 Agent，再新建对话。详见 [Ego Lite 官方安装说明](https://github.com/citrolabs/ego-lite#quick-start)。
+
+```bash
+npx skills add citrolabs/ego-lite --skill ego-browser
+```
+
+如果缺少 `run-case`，确认打开的是项目根目录，并让 Agent 读取 `.agents/skills/run-case/SKILL.md`。
+:::
+
+### 验证连接
+
+在项目中新建对话，确认 Agent 能找到 `ego-browser` 和项目内置的 `run-case`，然后在 **AI Agent 对话框**中发送以下指令。
+
+```text
+使用 ego-browser Skill 在 Ego Lite 的新任务空间打开 https://demo.playwright.dev/todomvc/#/
+读取并返回新增待办输入框的占位文字，不要修改页面数据。
+```
+
+如果 Agent 返回 `What needs to be done?`，说明它已能操作浏览器并读取页面，可以开始验收。
 
 ### 提测验收
 
@@ -101,5 +139,5 @@ pnpm docs:preview:ft
 ## 后续阅读
 
 - [配置自己的站点](./site-config.md) — 修改站点名和各环境的入口地址，并按实际业务调整示例用例与脚本。
-- [生成需求用例](./skills.md) — 向 Agent 提供可访问的 Jira 需求或 PRD，通过 `prd-to-test-cases` 生成用例并审核。
+- [生成需求用例](../skills/write.md) — 向 Agent 提供可访问的 Jira 需求或 PRD，通过 `prd-to-test-cases` 生成用例并审核。
 - [关联回归用例](./test-case-format.md) — 用 `relatedCases` 关联原验收用例，在 Playwright 注解中填写回归用例的 `caseKey`。

@@ -29,8 +29,8 @@ features:
   - title: AI 验收
     icon: '<svg viewBox="0 0 24 24"><path d="M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v6m-3-3h6m-2 11v4m-2-2h4"/></svg>'
     details: 从 PRD 生成用例，由 AI Agent 分批操作浏览器，逐步核对结果。
-    link: /guide/skills
-    linkText: 使用 Skill
+    link: /skills/run
+    linkText: 执行用例
   - title: 稳定回归
     icon: '<svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 0 0-16-4L3 8m0-5v5h5M3 14a9 9 0 0 0 16 4l2-2m0 5v-5h-5"/><path d="m10 9 5 3-5 3z"/></svg>'
     details: 在指定环境一键运行 Playwright 脚本，自动归档本轮测试报告。

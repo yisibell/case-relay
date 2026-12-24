@@ -2,7 +2,7 @@
 
 基于 TypeScript、Playwright 和 VitePress 的端到端测试模板。用 Markdown 管理用例，用 Playwright 执行稳定回归，在静态文档站查看执行结果、断言和截图。内置 [TodoMVC](https://demo.playwright.dev/todomvc/#/) 示例。
 
-[在线示例](https://yisibell.github.io/case-relay/) · [用例格式](docs/guide/test-case-format.md) · [报告格式](docs/guide/report-format.md) · [Skill 使用](docs/guide/skills.md) · [MIT](LICENSE)
+[在线示例](https://yisibell.github.io/case-relay/) · [用例格式](docs/guide/test-case-format.md) · [报告格式](docs/guide/report-format.md) · [编写用例](docs/skills/write.md) · [执行用例](docs/skills/run.md) · [MIT](LICENSE)
 
 ## 快速开始
 

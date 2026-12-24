@@ -25,3 +25,12 @@ description: 将项目的 PRD 和 Jira 需求整理为 CaseRelay 的 Markdown �
    仅在存在未决问题时追加 `## 待确认事项`，说明缺失信息及影响。避免将示例中的 TodoMVC 数据、Jira 编号或关联路径照搬到其他场景。
 
 6. 保存后执行 `pnpm cases:check`，检查目录、编号和 Frontmatter。另行核对七节内容是否完整、步骤和预期编号是否对应、取证步骤是否存在、每个预期是否有需求依据。交付时说明文件路径、用例数以及影响审核或执行的待确认事项。
+
+## 读取 Jira
+
+用户指定使用 `ego-browser` 时，按该 Skill 的运行指南在指定 Profile 的独立 Space 中只读打开用户提供的工单。核对编号和正文，概括变更范围、验收标准与待确认事项。只要求读取时，返回摘要即可。后续在同一对话中提到“刚才的需求”时，复用已读取的内容。无法访问的 PRD 标明缺失范围，不能推测验收标准。不要将 Profile 邮箱、登录凭据或会话信息写入用例。
+
+[分步示例](../../../docs/skills/write.md#读取-jira)：
+
+1. `$ego-browser 用 qa@example.com 这个 Profile 创建独立 Space，打开 https://jira.example.com/browse/JJSTD-12345 并概括验收标准。`
+2. `$prd-to-test-cases 根据刚才读取的 JJSTD-12345 生成 PC 和 MB 端验收用例，运行 pnpm cases:check，列出用例清单和待确认事项，先不执行测试。`
