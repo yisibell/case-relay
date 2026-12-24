@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { readReport } from '@/shared/report-detail.ts'
-import { formatTime } from '@/shared/report-execution-time.ts'
+import { readReport } from '#@/shared/report-detail.ts'
+import { formatTime } from '#@/shared/report-execution-time.ts'
 
 const { frontmatter, page } = useData()
 const report = computed(() =>

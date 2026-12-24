@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { resolveTarget } from './config/test-target.ts'
+import { resolveTarget } from '#@@/config/test-target.ts'
 
 const { site, environment, baseURL } = resolveTarget()
 

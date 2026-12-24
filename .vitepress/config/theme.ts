@@ -1,6 +1,6 @@
 import type { DefaultTheme } from 'vitepress'
-import { reportEnvironment } from '../shared/report-scope.ts'
-import { search } from './search.ts'
+import { reportEnvironment } from '#@/shared/report-scope.ts'
+import { search } from '#@/config/search.ts'
 
 export type DocsTheme = DefaultTheme.Config & {
   reportEnvironment: string

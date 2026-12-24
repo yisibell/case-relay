@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitepress'
-import config from '../config/environment.ts'
-import { markdown } from './config/markdown.ts'
-import { transformPageData } from './config/pages.ts'
-import { createThemeConfig, type DocsTheme } from './config/theme.ts'
-import { createViteConfig } from './config/vite.ts'
-import { copyPublicAssets, reportEnvironment } from './shared/report-scope.ts'
+import config from '#@@/config/environment.ts'
+import { markdown } from '#@/config/markdown.ts'
+import { transformPageData } from '#@/config/pages.ts'
+import { createThemeConfig, type DocsTheme } from '#@/config/theme.ts'
+import { createViteConfig } from '#@/config/vite.ts'
+import { copyPublicAssets, reportEnvironment } from '#@/shared/report-scope.ts'
 
 const docs = config.get<{
   title: string

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { data } from '@/theme/data/cases.data'
+import type { data } from '#@/theme/data/cases.data.ts'
 const props = defineProps<{ items: typeof data.cases }>()
 const groups = computed(() => {
   const months = new Map<string, typeof data.cases>()

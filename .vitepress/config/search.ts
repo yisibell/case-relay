@@ -1,6 +1,6 @@
 import type { DefaultTheme } from 'vitepress'
-import { readCaseFrontmatter } from '../shared/case-frontmatter.ts'
-import { detailType } from './pages.ts'
+import { readCaseFrontmatter } from '#@/shared/case-frontmatter.ts'
+import { detailType } from '#@/config/pages.ts'
 
 export const search: DefaultTheme.Config['search'] = {
   provider: 'local',

@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import config from './environment.ts'
+import config from '#@@/config/environment.ts'
 
 export function validName(value: unknown): value is string {
   return (

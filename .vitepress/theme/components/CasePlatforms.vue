@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Platform } from '@/shared/case-frontmatter.ts'
+import type { Platform } from '#@/shared/case-frontmatter.ts'
 defineProps<{ platforms: Platform[] }>()
 </script>
 

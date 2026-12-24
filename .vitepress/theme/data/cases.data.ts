@@ -4,8 +4,8 @@ import { createContentLoader, getGitTimestamp } from 'vitepress'
 import {
   readCaseFrontmatter,
   type Platform,
-} from '../../shared/case-frontmatter.ts'
-import { getFileModifiedTime } from '../../shared/document-timestamps.ts'
+} from '#@/shared/case-frontmatter.ts'
+import { getFileModifiedTime } from '#@/shared/document-timestamps.ts'
 
 interface TestCase {
   caseKey: string

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import type { PlaywrightRun } from '../../shared/playwright-report.ts'
-import { reportEnvironment } from '../../shared/report-scope.ts'
+import type { PlaywrightRun } from '#@/shared/playwright-report.ts'
+import { reportEnvironment } from '#@/shared/report-scope.ts'
 
 export declare const data: PlaywrightRun[]
 

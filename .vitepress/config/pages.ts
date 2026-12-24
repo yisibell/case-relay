@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import type { UserConfig } from 'vitepress'
-import { getFileModifiedTime } from '../shared/document-timestamps.ts'
-import { reportRoute } from '../shared/report-scope.ts'
+import { getFileModifiedTime } from '#@/shared/document-timestamps.ts'
+import { reportRoute } from '#@/shared/report-scope.ts'
 
 export function detailType(path: string) {
   if (/^cases\/(jira|regression)\/.+\/CASE-\d+\.md$/.test(path)) return 'case'

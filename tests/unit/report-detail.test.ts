@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
-import { readReport } from '@/shared/report-detail.ts'
+import { markdown, readFrontmatter } from '#@@/scripts/frontmatter.ts'
+import { readReport } from '#@/shared/report-detail.ts'
 const fields = {
   caseKey: 'jira/EX-1/CASE-0001',
   title: '编辑',

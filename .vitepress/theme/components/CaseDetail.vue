@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { data } from '@/theme/data/cases.data'
-import { data as reports } from '@/theme/data/case-reports.data'
-import { formatTime } from '@/shared/report-execution-time.ts'
-import labels from '@@/docs/cases/regression/_sidebar.json'
+import { data } from '#@/theme/data/cases.data.ts'
+import { data as reports } from '#@/theme/data/case-reports.data.ts'
+import { formatTime } from '#@/shared/report-execution-time.ts'
+import labels from '#@@/docs/cases/regression/_sidebar.json'
 
 defineProps<{ footer?: boolean }>()
 const { page, frontmatter } = useData()

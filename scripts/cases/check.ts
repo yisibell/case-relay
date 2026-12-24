@@ -8,14 +8,14 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import minimist from 'minimist'
-import { resolveTarget } from '@@/config/test-target.ts'
+import { resolveTarget } from '#@@/config/test-target.ts'
 
-import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
+import { markdown, readFrontmatter } from '#@@/scripts/frontmatter.ts'
 import {
   readCaseFrontmatter,
   readPlatforms,
   type Platform,
-} from '@/shared/case-frontmatter.ts'
+} from '#@/shared/case-frontmatter.ts'
 
 const root = process.cwd()
 const casesDir = join(root, 'docs/cases')

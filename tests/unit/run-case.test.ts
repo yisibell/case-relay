@@ -1,4 +1,4 @@
-import { markdown } from '@@/scripts/frontmatter.ts'
+import { markdown } from '#@@/scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import {
   existsSync,
@@ -12,8 +12,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 
-import { plan } from '@@/scripts/cases/plan.ts'
-import { runCommand } from '@@/scripts/cases/run.ts'
+import { plan } from '#@@/scripts/cases/plan.ts'
+import { runCommand } from '#@@/scripts/cases/run.ts'
 
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'case-relay-'))

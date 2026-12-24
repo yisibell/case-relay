@@ -2,15 +2,14 @@ import { fileURLToPath } from 'node:url'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import type { UserConfig } from 'vitepress'
-import { elementPlusResolver } from '../shared/element-plus-resolver.ts'
+import { elementPlusResolver } from '#@/shared/element-plus-resolver.ts'
 import {
   allowReportRequest,
   reportEnvironment,
-} from '../shared/report-scope.ts'
+} from '#@/shared/report-scope.ts'
 
 export function createViteConfig(base: string): UserConfig['vite'] {
   return {
-    resolve: { tsconfigPaths: true },
     build: { copyPublicDir: false },
     plugins: [
       {

@@ -1,6 +1,6 @@
 import { createContentLoader } from 'vitepress'
-import { readReport } from '../../shared/report-detail.ts'
-import { reportEnvironment, reportRoute } from '../../shared/report-scope.ts'
+import { readReport } from '#@/shared/report-detail.ts'
+import { reportEnvironment, reportRoute } from '#@/shared/report-scope.ts'
 
 type Entry = Pick<
   ReturnType<typeof readReport>,

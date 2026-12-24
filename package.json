@@ -8,6 +8,10 @@
     "email": "yisiwings@163.com"
   },
   "type": "module",
+  "imports": {
+    "#@/*": "./.vitepress/*",
+    "#@@/*": "./*"
+  },
   "keywords": [
     "e2e",
     "test-automation",

@@ -1,4 +1,4 @@
-import { isPlatform } from './case-frontmatter.ts'
+import { isPlatform } from '#@/shared/case-frontmatter.ts'
 export interface ReportStep {
   action: string
   expected: string

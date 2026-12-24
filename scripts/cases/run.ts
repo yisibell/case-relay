@@ -1,5 +1,5 @@
-import { readReport } from '@/shared/report-detail.ts'
-import { markdown, readFrontmatter } from '@@/scripts/frontmatter.ts'
+import { readReport } from '#@/shared/report-detail.ts'
+import { markdown, readFrontmatter } from '#@@/scripts/frontmatter.ts'
 import { randomUUID } from 'node:crypto'
 import {
   existsSync,
@@ -12,8 +12,8 @@ import {
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import minimist from 'minimist'
-import type { resolveTarget } from '@@/config/test-target.ts'
-import { casePattern, plan } from '@@/scripts/cases/plan.ts'
+import type { resolveTarget } from '#@@/config/test-target.ts'
+import { casePattern, plan } from '#@@/scripts/cases/plan.ts'
 
 type Target = ReturnType<typeof resolveTarget>
 type Plan = ReturnType<typeof plan> & { target: Target }
@@ -274,7 +274,7 @@ async function run() {
       const environment = saved ?? env
       if (environment !== undefined) process.env.NODE_ENV = environment
       delete process.env.NODE_CONFIG_ENV
-      const { resolveTarget } = await import('@@/config/test-target.ts')
+      const { resolveTarget } = await import('#@@/config/test-target.ts')
       return resolveTarget()
     })
     console.log(JSON.stringify(result, null, 2))

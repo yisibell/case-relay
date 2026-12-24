@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { readFrontmatter } from '@@/scripts/frontmatter.ts'
-import { readCaseFrontmatter, isPlatform } from '@/shared/case-frontmatter.ts'
+import { readFrontmatter } from '#@@/scripts/frontmatter.ts'
+import { readCaseFrontmatter, isPlatform } from '#@/shared/case-frontmatter.ts'
 
 export const casePattern =
   /^(?:jira\/[A-Z][A-Z0-9_]*-\d+|regression(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){2})\/CASE-\d{4,}$/

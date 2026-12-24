@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { data } from '@/theme/data/cases.data'
-import labels from '@@/docs/cases/regression/_sidebar.json'
+import type { data } from '#@/theme/data/cases.data.ts'
+import labels from '#@@/docs/cases/regression/_sidebar.json'
 
 defineProps<{ sections: Map<string, typeof data.cases> }>()
 const names: Record<string, string> = labels

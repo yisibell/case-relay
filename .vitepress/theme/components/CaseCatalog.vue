@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { platforms } from '@/shared/case-frontmatter.ts'
-import { data } from '@/theme/data/cases.data'
+import { platforms } from '#@/shared/case-frontmatter.ts'
+import { data } from '#@/theme/data/cases.data.ts'
 
 const filterKeys = ['stage', 'platform', 'category', 'tag'] as const
 type FilterKey = (typeof filterKeys)[number]

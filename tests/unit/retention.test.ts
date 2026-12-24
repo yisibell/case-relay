@@ -1,4 +1,4 @@
-import { markdown } from '@@/scripts/frontmatter.ts'
+import { markdown } from '#@@/scripts/frontmatter.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { cleanReports, planCleanup } from '@@/scripts/reports/retention.ts'
+import { cleanReports, planCleanup } from '#@@/scripts/reports/retention.ts'
 
 const policy = { maxReports: 1 }
 const base = 'docs/reports/env/ft/'
