@@ -230,3 +230,54 @@ scenario(
     await expect(page.getByText('1 item left')).toBeVisible()
   },
 )
+
+scenario(
+  'remove/CASE-0031',
+  '在已完成视图清除待办后刷新并返回全部',
+  undefined,
+  async (page) => {
+    const clear = page.getByRole('button', { name: 'Clear completed' })
+    const remaining = page.getByText('1 item left')
+
+    await test.step('新增两条待办并完成第一条', async () => {
+      await expect(items(page)).toHaveCount(0)
+      await add(page, '整理记录', '发送报告')
+      await checkbox(page, '整理记录').check()
+      await expect(titles(page)).toHaveText(['整理记录', '发送报告'])
+      await expect(checkbox(page, '整理记录')).toBeChecked()
+      await expect(checkbox(page, '发送报告')).not.toBeChecked()
+      await expect(remaining).toBeVisible()
+    })
+
+    await test.step('筛选已完成待办', async (step) => {
+      await page.getByRole('link', { name: 'Completed' }).click()
+      await expect(titles(page)).toHaveText(['整理记录'])
+      await expect(clear).toBeVisible()
+      await step.attach('清除前的已完成列表', {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      })
+    })
+
+    await test.step('清除已完成项并刷新页面', async () => {
+      await clear.click()
+      await expect(items(page)).toHaveCount(0)
+      await page.reload()
+      await expect(page).toHaveURL(/#\/completed$/)
+      await expect(remaining).toBeVisible()
+      await expect(items(page)).toHaveCount(0)
+      await expect(clear).toBeHidden()
+    })
+
+    await test.step('返回全部列表核对保留项', async (step) => {
+      await page.getByRole('link', { name: 'All' }).click()
+      await expect(titles(page)).toHaveText(['发送报告'])
+      await expect(checkbox(page, '发送报告')).not.toBeChecked()
+      await expect(remaining).toBeVisible()
+      await step.attach('刷新后的全部列表', {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      })
+    })
+  },
+)
